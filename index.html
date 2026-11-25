@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNSTUCK</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#07121e;color:#f4f8fb;font-family:Arial,sans-serif}
+header{padding:22px;text-align:center;border-bottom:1px solid #203747}
+.logo{font-size:25px;font-weight:bold;letter-spacing:4px}
+.logo span{color:#57dfc1}
+main{max-width:700px;margin:auto;padding:24px 18px}
+h1{text-align:center;font-size:32px}
+.intro{text-align:center;color:#9db3c3;line-height:1.6}
+.chat{background:#0c1d2b;border:1px solid #294355;border-radius:20px;padding:18px;margin-top:25px}
+#messages{display:flex;flex-direction:column;gap:12px;min-height:230px}
+.message{padding:13px 15px;border-radius:16px;line-height:1.5;max-width:90%;white-space:pre-wrap}
+.bot{background:#173144;align-self:flex-start}
+.user{background:#147d70;align-self:flex-end}
+.controls{display:flex;gap:8px;margin-top:15px}
+input{flex:1;min-width:0;background:#071522;color:white;border:1px solid #345064;border-radius:12px;padding:13px;font-size:16px}
+button{border:0;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer}
+#send{background:#57dfc1;color:#06221d}
+#mic{background:#18394b;color:white}
+#voice{margin-top:12px;background:transparent;color:#b5cbd8;border:1px solid #345064}
+#next{display:none;margin-top:16px;padding:16px;background:#10302e;border:1px solid #28675d;border-radius:15px}
+#next h3{color:#57dfc1;margin-top:0}
+footer{text-align:center;color:#718a9b;font-size:12px;margin-top:25px}
+</style>
+</head>
+<body>
+<header><div class="logo">UN<span>STUCK</span></div></header>
+<main>
+<h1>Let's get you unstuck.</h1>
+<p class="intro">You don't have to figure everything out right now. Tell me what's going on, and we'll find one small next step.</p>
+<div class="chat">
+<div id="messages">
+<div class="message bot">Hi! What's making you feel stuck right now? You can type or use the microphone.</div>
+</div>
+<div class="controls">
+<input id="input" placeholder="Tell me what's going on...">
+<button id="mic">🎙️</button>
+<button id="send">Send</button>
+</div>
+<button id="voice">🔊 Voice ON</button>
+<div id="next"><h3>Your next step</h3><p id="step"></p></div>
+</div>
+<footer>UNSTUCK · Just one step at a time</footer>
+</main>
+<script>
+const messages=document.getElementById("messages");
+const input=document.getElementById("input");
+let turn=0,voice=true,last="";
+function add(t,c){let d=document.createElement("div");d.className="message "+c;d.textContent=t;messages.appendChild(d;)}
+</script>
+</body>
+</html>
