@@ -1,10 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UNSTUCK</title>
+<meta name="description" content="UNSTUCK — tell me what's going on, and we'll find one small next step.">
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#07121e;color:#f4f8fb;font-family:Arial,sans-serif}
@@ -15,18 +15,37 @@ main{max-width:700px;margin:auto;padding:24px 18px}
 h1{text-align:center;font-size:32px}
 .intro{text-align:center;color:#9db3c3;line-height:1.6}
 .chat{background:#0c1d2b;border:1px solid #294355;border-radius:20px;padding:18px;margin-top:25px}
-#messages{display:flex;flex-direction:column;gap:12px;min-height:230px}
+#messages{display:flex;flex-direction:column;gap:12px;min-height:230px;max-height:60vh;overflow-y:auto}
 .message{padding:13px 15px;border-radius:16px;line-height:1.5;max-width:90%;white-space:pre-wrap}
 .bot{background:#173144;align-self:flex-start}
 .user{background:#147d70;align-self:flex-end}
+.typing{color:#9db3c3;font-style:italic}
+.error{background:#3a1f26;border:1px solid #6b3340}
 .controls{display:flex;gap:8px;margin-top:15px}
 input{flex:1;min-width:0;background:#071522;color:white;border:1px solid #345064;border-radius:12px;padding:13px;font-size:16px}
 button{border:0;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
 #send{background:#57dfc1;color:#06221d}
 #mic{background:#18394b;color:white}
+#mic.listening{background:#57dfc1;color:#06221d}
 #voice{margin-top:12px;background:transparent;color:#b5cbd8;border:1px solid #345064}
 #next{display:none;margin-top:16px;padding:16px;background:#10302e;border:1px solid #28675d;border-radius:15px}
 #next h3{color:#57dfc1;margin-top:0}
+#step{line-height:1.6;white-space:pre-wrap;font-size:18px;font-weight:bold;margin:8px 0}
+.step-meta{color:#b5cbd8;line-height:1.5;margin:6px 0;font-size:14px}
+.step-meta b{color:#57dfc1}
+#next .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#next .top h3{margin:0}
+#mins{background:#173144;color:#b5cbd8;border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap}
+#read{display:none;margin-top:16px;padding:12px 14px;background:#0f2433;border:1px dashed #345064;border-radius:14px;line-height:1.5}
+#read .label{display:inline-block;background:#2c2340;color:#d7c6ff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
+#goal{color:#9db3c3;font-size:14px;margin-top:6px}
+#progress{display:none;margin-top:12px;color:#57dfc1;font-size:14px;text-align:center}
+.step-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#done{background:#57dfc1;color:#06221d}
+#another{background:transparent;color:#b5cbd8;border:1px solid #345064}
+#timer{background:#18394b;color:white}
+#timer.running{background:#2c2340;color:#d7c6ff}
 footer{text-align:center;color:#718a9b;font-size:12px;margin-top:25px}
 </style>
 </head>
@@ -36,24 +55,251 @@ footer{text-align:center;color:#718a9b;font-size:12px;margin-top:25px}
 <h1>Let's get you unstuck.</h1>
 <p class="intro">You don't have to figure everything out right now. Tell me what's going on, and we'll find one small next step.</p>
 <div class="chat">
-<div id="messages">
+<div id="messages" aria-live="polite">
 <div class="message bot">Hi! What's making you feel stuck right now? You can type or use the microphone.</div>
 </div>
 <div class="controls">
-<input id="input" placeholder="Tell me what's going on...">
-<button id="mic">🎙️</button>
+<input id="input" placeholder="Tell me what's going on..." maxlength="2000" autocomplete="off">
+<button id="mic" title="Speak" aria-label="Speak">🎙️</button>
 <button id="send">Send</button>
 </div>
 <button id="voice">🔊 Voice ON</button>
-<div id="next"><h3>Your next step</h3><p id="step"></p></div>
+<div id="read" aria-live="polite">
+<span class="label" id="blockerType"></span>
+<div id="insight"></div>
+<div id="goal"></div>
+</div>
+<div id="next" aria-live="polite">
+<div class="top"><h3>Your next step</h3><span id="mins"></span></div>
+<p id="step"></p>
+<p class="step-meta" id="why"></p>
+<p class="step-meta"><b>Done when:</b> <span id="doneWhen"></span></p>
+<div class="step-actions">
+<button id="timer">⏱ Start timer</button>
+<button id="done">✓ I did it</button>
+<button id="another">Too hard / doesn't fit</button>
+</div>
+</div>
+<div id="progress"></div>
 </div>
 <footer>UNSTUCK · Just one step at a time</footer>
 </main>
 <script>
-const messages=document.getElementById("messages");
-const input=document.getElementById("input");
-let turn=0,voice=true,last="";
-function add(t,c){let d=document.createElement("div");d.className="message "+c;d.textContent=t;messages.appendChild(d;)}
+// Where the AI backend lives. "/api/chat" works when the site and backend are
+// deployed together on Vercel. If you host the page somewhere else (e.g. GitHub
+// Pages), change this to your full backend URL, e.g.
+// "https://your-project.vercel.app/api/chat"
+const API_URL = "/api/chat";
+
+const messages = document.getElementById("messages");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const micBtn = document.getElementById("mic");
+const voiceBtn = document.getElementById("voice");
+const nextBox = document.getElementById("next");
+const stepEl = document.getElementById("step");
+const doneBtn = document.getElementById("done");
+const anotherBtn = document.getElementById("another");
+const readBox = document.getElementById("read");
+const progressEl = document.getElementById("progress");
+
+const BLOCKER_LABELS = {
+  unclear: "Unclear finish line", too_big: "Too big to grab", unfamiliar: "Never done this before",
+  overwhelmed: "Too many things at once", fear: "Fear / perfectionism",
+  missing_info: "Waiting on something", low_energy: "Low energy", other: "What's in the way"
+};
+
+let voice = true, last = "", busy = false, stepsDone = 0;
+// What happened this session — the agent reads it through its get_session_progress tool.
+const progress = { done: [], rejected: [], startedAt: Date.now() };
+let currentStep = null;
+// {role:"user", content} | {role:"assistant", content, blocker, nextStep}
+// The agent's blocker and step go back with the history, so it remembers what it suggested.
+const history = [];
+
+function add(t, c) {
+  const d = document.createElement("div");
+  d.className = "message " + c;
+  d.textContent = t;
+  messages.appendChild(d);
+  messages.scrollTop = messages.scrollHeight;
+  return d;
+}
+
+function setBusy(b) {
+  busy = b;
+  sendBtn.disabled = b;
+  input.disabled = b;
+  doneBtn.disabled = b;
+  anotherBtn.disabled = b;
+  if (!b) input.focus();
+}
+
+function speak(text) {
+  if (!voice || !("speechSynthesis" in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 1;
+  window.speechSynthesis.speak(u);
+}
+
+function showRead(goal, blocker) {
+  if (!blocker) return;
+  document.getElementById("blockerType").textContent = "What's in the way: " + (BLOCKER_LABELS[blocker.type] || BLOCKER_LABELS.other);
+  document.getElementById("insight").textContent = blocker.insight || "";
+  document.getElementById("goal").textContent = goal ? "Goal: " + goal : "";
+  readBox.style.display = "block";
+}
+
+function showStep(step) {
+  stopTimer();
+  currentStep = step || null;
+  if (!step) { nextBox.style.display = "none"; return; }
+  stepEl.textContent = step.action;
+  document.getElementById("why").textContent = step.why || "";
+  document.getElementById("doneWhen").textContent = step.doneWhen || "";
+  document.getElementById("mins").textContent = "~" + step.minutes + " min";
+  nextBox.style.display = "block";
+}
+
+function showProgress() {
+  if (!stepsDone) return;
+  progressEl.textContent = "✓ " + stepsDone + (stepsDone === 1 ? " step" : " steps") + " done — you're moving.";
+  progressEl.style.display = "block";
+}
+
+async function send(textOverride) {
+  if (busy) return;
+  const text = (textOverride ?? input.value).trim();
+  if (!text) return;
+
+  input.value = "";
+  add(text, "user");
+  history.push({ role: "user", content: text });
+  setBusy(true);
+  const typing = add("Thinking…", "bot typing");
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: history,
+        progress: { done: progress.done, rejected: progress.rejected,
+                    minutesInSession: (Date.now() - progress.startedAt) / 60000 }
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong (" + res.status + ").");
+
+    const reply = (data.reply || "").trim() || "I'm here. Tell me a bit more?";
+    typing.remove();
+    add(reply, "bot");
+    history.push({ role: "assistant", content: reply, blocker: data.blocker || null, nextStep: data.nextStep || null });
+    last = reply;
+    if (data.stage === "safety") { readBox.style.display = "none"; }
+    else showRead(data.goal, data.blocker);
+    showStep(data.nextStep);
+    speak(reply + (data.nextStep ? " Your next step: " + data.nextStep.action : ""));
+    return true;
+  } catch (err) {
+    typing.remove();
+    add("Sorry — I couldn't reach the server. " + err.message + " Please try again.", "bot error");
+    // Remove the failed user turn so the conversation stays consistent on retry.
+    history.pop();
+    if (!textOverride) input.value = text;
+    return false;
+  } finally {
+    setBusy(false);
+  }
+}
+
+sendBtn.addEventListener("click", () => send());
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+
+doneBtn.addEventListener("click", async () => {
+  if (busy || !currentStep) return;
+  const step = currentStep.action;
+  progress.done.push(step);
+  if (await send("I did it! What's the next small step?")) { stepsDone++; showProgress(); }
+  else progress.done.pop();
+});
+anotherBtn.addEventListener("click", async () => {
+  if (busy || !currentStep) return;
+  progress.rejected.push(currentStep.action);
+  if (!(await send("That step is too hard or doesn't fit me. Can you give me a different, smaller one?"))) progress.rejected.pop();
+});
+
+// Step timer — lets the person time-box the step.
+const timerBtn = document.getElementById("timer");
+let timerId = null;
+function stopTimer() {
+  clearInterval(timerId); timerId = null;
+  timerBtn.classList.remove("running");
+  timerBtn.textContent = "⏱ Start timer";
+}
+timerBtn.addEventListener("click", () => {
+  if (timerId) { stopTimer(); return; }
+  if (!currentStep) return;
+  let left = Math.round(currentStep.minutes * 60);
+  const tick = () => {
+    const m = Math.floor(left / 60), s = String(left % 60).padStart(2, "0");
+    timerBtn.textContent = `⏸ ${m}:${s}`;
+    if (left-- <= 0) {
+      stopTimer();
+      timerBtn.textContent = "⏰ Time's up";
+      speak("Time's up. How did it go?");
+    }
+  };
+  timerBtn.classList.add("running");
+  tick();
+  timerId = setInterval(tick, 1000);
+});
+
+voiceBtn.addEventListener("click", () => {
+  voice = !voice;
+  voiceBtn.textContent = voice ? "🔊 Voice ON" : "🔇 Voice OFF";
+  if (!voice && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (voice && last) speak(last);
+});
+
+// Microphone (speech-to-text). Works in Chrome, Edge and Safari.
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (SR) {
+  rec = new SR();
+  rec.lang = navigator.language || "en-US";
+  rec.interimResults = true;
+  rec.continuous = false;
+  rec.onresult = e => {
+    let t = "";
+    for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+    input.value = t;
+    if (e.results[e.results.length - 1].isFinal) { stopMic(); send(); }
+  };
+  rec.onerror = e => {
+    stopMic();
+    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+      add("I can't use the microphone — please allow microphone access in your browser, or type instead.", "bot error");
+    }
+  };
+  rec.onend = stopMic;
+}
+function stopMic() { listening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎙️"; }
+micBtn.addEventListener("click", () => {
+  if (!rec) { add("Voice input isn't supported in this browser. Try Chrome, Edge or Safari, or just type.", "bot error"); return; }
+  if (busy) return;
+  if (listening) { rec.stop(); stopMic(); return; }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  try {
+    rec.start();
+    listening = true;
+    micBtn.classList.add("listening");
+    micBtn.textContent = "⏹️";
+  } catch (_) { stopMic(); }
+});
 </script>
 </body>
 </html>
