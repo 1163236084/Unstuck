@@ -9,5 +9,9 @@
   },
   "engines": {
     "node": ">=18"
+  },
+  "dependencies": {
+    "openai": "^7.65.0",
+    "zod": "^4.6.7"
   }
 }
