@@ -1,305 +1,1491 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UNSTUCK</title>
-<meta name="description" content="UNSTUCK — tell me what's going on, and we'll find one small next step.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060B1C">
+<meta name="description" content="UNSTUCK helps you figure out what's stopping you and find one small next step.">
+<title>UNSTUCK — just your next step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230C1631'/%3E%3Cpath d='M14 40c6-14 12 6 18-8s10 4 14-6' fill='none' stroke='%2362F0C5' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='22' r='5' fill='%2362F0C5'/%3E%3C/svg%3E">
 <style>
+/* =========================================================
+   UNSTUCK — design tokens
+   ========================================================= */
+:root{
+  --abyss:#060B1C;      /* page */
+  --navy:#0C1631;       /* surfaces */
+  --deep:#15244D;       /* raised */
+  --blue:#4F7BFF;       /* thinking / secondary */
+  --mint:#62F0C5;       /* the one accent: listening, next step, progress */
+  --mint-ink:#03261C;   /* text on mint */
+  --mist:#E3EAF8;       /* primary text */
+  --muted:#93A3C6;      /* secondary text */
+  --faint:#5D6E95;
+  --line:rgba(150,178,240,.16);
+  --glass:rgba(18,32,70,.55);
+  --amber:#FFC876;
+  --danger:#FF8A8A;
+
+  --display:"Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text:"Atkinson Hyperlegible", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --r-lg:28px; --r-md:18px; --r-sm:12px;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --safe-b:env(safe-area-inset-bottom, 0px);
+}
 *{box-sizing:border-box}
-body{margin:0;background:#07121e;color:#f4f8fb;font-family:Arial,sans-serif}
-header{padding:22px;text-align:center;border-bottom:1px solid #203747}
-.logo{font-size:25px;font-weight:bold;letter-spacing:4px}
-.logo span{color:#57dfc1}
-main{max-width:700px;margin:auto;padding:24px 18px}
-h1{text-align:center;font-size:32px}
-.intro{text-align:center;color:#9db3c3;line-height:1.6}
-.chat{background:#0c1d2b;border:1px solid #294355;border-radius:20px;padding:18px;margin-top:25px}
-#messages{display:flex;flex-direction:column;gap:12px;min-height:230px;max-height:60vh;overflow-y:auto}
-.message{padding:13px 15px;border-radius:16px;line-height:1.5;max-width:90%;white-space:pre-wrap}
-.bot{background:#173144;align-self:flex-start}
-.user{background:#147d70;align-self:flex-end}
-.typing{color:#9db3c3;font-style:italic}
-.error{background:#3a1f26;border:1px solid #6b3340}
-.controls{display:flex;gap:8px;margin-top:15px}
-input{flex:1;min-width:0;background:#071522;color:white;border:1px solid #345064;border-radius:12px;padding:13px;font-size:16px}
-button{border:0;border-radius:12px;padding:12px;font-weight:bold;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-#send{background:#57dfc1;color:#06221d}
-#mic{background:#18394b;color:white}
-#mic.listening{background:#57dfc1;color:#06221d}
-#voice{margin-top:12px;background:transparent;color:#b5cbd8;border:1px solid #345064}
-#next{display:none;margin-top:16px;padding:16px;background:#10302e;border:1px solid #28675d;border-radius:15px}
-#next h3{color:#57dfc1;margin-top:0}
-#step{line-height:1.6;white-space:pre-wrap;font-size:18px;font-weight:bold;margin:8px 0}
-.step-meta{color:#b5cbd8;line-height:1.5;margin:6px 0;font-size:14px}
-.step-meta b{color:#57dfc1}
-#next .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#next .top h3{margin:0}
-#mins{background:#173144;color:#b5cbd8;border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap}
-#read{display:none;margin-top:16px;padding:12px 14px;background:#0f2433;border:1px dashed #345064;border-radius:14px;line-height:1.5}
-#read .label{display:inline-block;background:#2c2340;color:#d7c6ff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:bold;letter-spacing:.5px;text-transform:uppercase;margin-bottom:6px}
-#goal{color:#9db3c3;font-size:14px;margin-top:6px}
-#progress{display:none;margin-top:12px;color:#57dfc1;font-size:14px;text-align:center}
-.step-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-#done{background:#57dfc1;color:#06221d}
-#another{background:transparent;color:#b5cbd8;border:1px solid #345064}
-#timer{background:#18394b;color:white}
-#timer.running{background:#2c2340;color:#d7c6ff}
-footer{text-align:center;color:#718a9b;font-size:12px;margin-top:25px}
+html,body{margin:0;height:100%}
+body{
+  background:var(--abyss);color:var(--mist);
+  font:400 17px/1.55 var(--text);
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  overflow-x:hidden;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px;border-radius:10px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+[hidden]{display:none!important}
+
+/* ---------- living background (very slow, very quiet) ---------- */
+.sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.sky::before,.sky::after{
+  content:"";position:absolute;width:70vmax;height:70vmax;border-radius:50%;filter:blur(80px);opacity:.38;
+}
+.sky::before{background:radial-gradient(circle,#1E3A8A 0,transparent 65%);top:-30vmax;left:-20vmax;animation:drift 38s ease-in-out infinite alternate}
+.sky::after{background:radial-gradient(circle,rgba(98,240,197,.32) 0,transparent 60%);bottom:-38vmax;right:-25vmax;animation:drift 46s ease-in-out infinite alternate-reverse}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.08)}}
+
+.app{position:relative;z-index:1;min-height:100vh;min-height:100dvh}
+.screen{min-height:100vh;min-height:100dvh}
+
+/* ---------- shared bits ---------- */
+.brand{display:flex;align-items:center;gap:10px;font:700 18px/1 var(--display);letter-spacing:.06em;background:none;border:0;padding:6px 4px}
+.brand svg{width:30px;height:30px}
+.icon-btn{
+  display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:999px;
+  background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--mist);font-size:15px;
+  transition:background .2s,border-color .2s;
+}
+.icon-btn:hover{background:rgba(255,255,255,.08);border-color:rgba(150,178,240,.3)}
+.icon-btn svg{width:18px;height:18px;flex:none}
+.icon-btn[aria-pressed="false"] .on{display:none}
+.icon-btn[aria-pressed="true"] .off{display:none}
+.icon-btn .lbl{white-space:nowrap}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;
+  border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-weight:700;font-size:16px;
+  transition:transform .15s var(--ease),background .2s,border-color .2s,box-shadow .2s;
+}
+.btn:active{transform:scale(.97)}
+.btn:hover{border-color:rgba(150,178,240,.35);background:rgba(255,255,255,.07)}
+.btn.primary{background:var(--mint);color:var(--mint-ink);border-color:transparent;box-shadow:0 0 0 0 rgba(98,240,197,.0),0 10px 30px -10px rgba(98,240,197,.55)}
+.btn.primary:hover{box-shadow:0 0 0 6px rgba(98,240,197,.12),0 10px 30px -10px rgba(98,240,197,.7);background:#7BF5D0}
+.btn svg{width:18px;height:18px}
+.btn[disabled],.chip[disabled]{opacity:.45;pointer-events:none}
+
+/* =========================================================
+   HOME
+   ========================================================= */
+.home{display:flex;flex-direction:column;padding:max(18px,env(safe-area-inset-top)) clamp(20px,5vw,64px) calc(28px + var(--safe-b))}
+.home-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.conn{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);background:none;border:0;padding:8px 6px;border-radius:999px}
+.conn i{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.conn[data-state="ok"] i{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.conn[data-state="off"] i{background:var(--amber)}
+.home-grid{
+  flex:1;display:grid;align-items:center;gap:clamp(28px,5vw,72px);
+  grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);max-width:1180px;width:100%;margin:0 auto;padding:clamp(24px,6vh,72px) 0;
+}
+.untangle{width:min(300px,70%);height:auto;display:block;margin-bottom:22px;overflow:visible}
+.untangle .knot{stroke:var(--faint);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;animation:draw 1.6s .15s var(--ease) forwards}
+.untangle .path{stroke:var(--mint);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:200;stroke-dashoffset:200;animation:draw .9s 1.55s var(--ease) forwards}
+.untangle .dot{fill:var(--mint);opacity:0;transform-origin:center;transform-box:fill-box;animation:pop .5s 2.35s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes pop{0%{opacity:0;transform:scale(.2)}70%{opacity:1;transform:scale(1.35)}100%{opacity:1;transform:scale(1)}}
+.home h1{
+  font:700 clamp(2.6rem,6.4vw,5.1rem)/.98 var(--display);letter-spacing:-.035em;margin:0 0 22px;
+  font-variation-settings:"opsz" 96;text-wrap:balance;max-width:13ch;
+}
+.lede{font-size:clamp(1.06rem,1.6vw,1.25rem);color:var(--muted);max-width:44ch;margin:0 0 34px}
+.starts-label{font-size:15px;color:var(--muted);margin:0 0 12px}
+.starts{display:flex;flex-wrap:wrap;gap:10px;max-width:560px}
+.chip{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;
+  background:var(--glass);border:1px solid var(--line);font-size:16px;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  transition:transform .15s var(--ease),border-color .2s,background .2s,color .2s;
+}
+.chip:hover{border-color:rgba(98,240,197,.5);color:#fff}
+.chip:active{transform:scale(.96)}
+.chip .ic{width:18px;height:18px;color:var(--mint);flex:none}
+
+.talk{display:flex;flex-direction:column;align-items:center;text-align:center;gap:18px}
+.orb-btn{
+  position:relative;flex:none;border:0;padding:0;background:none;border-radius:50%;
+  width:var(--size);height:var(--size);display:grid;place-items:center;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+.orb-btn canvas{position:absolute;inset:-34%;width:168%;height:168%;pointer-events:none}
+.orb-core{
+  position:absolute;inset:19%;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#203a7a,#0E1A3D 70%);
+  border:1px solid rgba(150,178,240,.25);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 20px 50px -20px rgba(0,0,0,.8);
+  transition:background .35s,transform .25s var(--ease),border-color .3s;
+}
+.orb-btn:hover .orb-core{border-color:rgba(98,240,197,.55)}
+.orb-btn:active .orb-core{transform:scale(.95)}
+.orb-core svg{width:34%;aspect-ratio:1;height:auto;color:var(--mist);transition:color .3s}
+.orb-core .i-stop{display:none}
+.orb-btn[data-state="listening"] .orb-core{background:radial-gradient(circle at 35% 30%,#7BF5D0,#2CC79B 75%);border-color:transparent}
+.orb-btn[data-state="listening"] .orb-core svg{color:var(--mint-ink)}
+.orb-btn[data-state="listening"] .i-mic{display:none}
+.orb-btn[data-state="listening"] .i-stop{display:block}
+.orb-btn[data-state="thinking"] .orb-core,.orb-btn[data-state="understanding"] .orb-core{background:radial-gradient(circle at 35% 30%,#2A4DA8,#12224F 75%)}
+.orb-btn[disabled]{cursor:not-allowed}
+.orb-btn[disabled] .orb-core{opacity:.6}
+.hero-orb{--size:clamp(190px,26vw,260px)}
+.talk-label{font:600 clamp(1.25rem,2vw,1.5rem)/1.2 var(--display);margin:6px 0 0}
+.talk-sub{font-size:15px;color:var(--muted);margin:-8px 0 0;min-height:1.4em;max-width:34ch}
+.linkish{background:none;border:0;color:var(--mint);font-weight:700;padding:10px 12px;border-radius:999px;display:inline-flex;gap:8px;align-items:center}
+.linkish:hover{background:rgba(98,240,197,.08)}
+.linkish svg{width:18px;height:18px}
+.home-foot{max-width:1180px;width:100%;margin:0 auto;color:var(--faint);font-size:14px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* =========================================================
+   SESSION
+   ========================================================= */
+.session{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.s-head{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:max(12px,env(safe-area-inset-top)) clamp(14px,3vw,28px) 12px;border-bottom:1px solid var(--line);
+  background:rgba(6,11,28,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);position:relative;z-index:5;
+}
+.s-actions{display:flex;gap:8px;align-items:center}
+.journey{display:flex;align-items:center;gap:0;list-style:none;margin:0;padding:0}
+.journey li{display:flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap;color:var(--faint);transition:color .4s}
+.journey li+li::before{content:"";width:clamp(14px,3vw,40px);height:2px;margin:0 10px;background:var(--line);border-radius:2px;transition:background .5s}
+.journey li i{width:10px;height:10px;border-radius:50%;border:2px solid var(--faint);transition:all .4s var(--ease);flex:none}
+.journey li.done{color:var(--muted)}
+.journey li.done i{background:var(--mint);border-color:var(--mint)}
+.journey li.done+li::before,.journey li.now+li::before{background:linear-gradient(90deg,var(--mint),var(--line))}
+.journey li.now{color:var(--mist)}
+.journey li.now i{border-color:var(--mint);box-shadow:0 0 0 4px rgba(98,240,197,.16),0 0 14px rgba(98,240,197,.6)}
+
+.s-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0;max-width:1240px;width:100%;margin:0 auto}
+.stream-wrap{min-height:0;overflow-y:auto;-webkit-mask-image:linear-gradient(transparent,#000 28px);mask-image:linear-gradient(transparent,#000 28px);overscroll-behavior:contain;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
+.stream{max-width:760px;margin:0 auto;padding:clamp(24px,5vh,56px) clamp(18px,4vw,40px) 40px;display:flex;flex-direction:column;gap:22px}
+.aside{border-left:1px solid var(--line);padding:28px 24px;overflow-y:auto;display:flex;flex-direction:column;gap:28px}
+
+/* turns */
+.turn{animation:turnIn .5s var(--ease) both}
+@keyframes turnIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.turn.ai .who{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-bottom:8px}
+.turn.ai .who i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.turn.ai p{
+  margin:0;font:500 clamp(1.45rem,3vw,2.05rem)/1.28 var(--display);letter-spacing:-.015em;
+  font-variation-settings:"opsz" 40;text-wrap:pretty;transition:font-size .4s var(--ease),color .4s;
+}
+.turn.ai.past p{font-size:clamp(1.02rem,1.6vw,1.15rem);color:var(--muted);font-weight:400}
+.turn.ai.past .who{display:none}
+.turn.ai p .w{display:inline-block;opacity:0;transform:translateY(.25em);animation:wIn .45s var(--ease) forwards;animation-delay:calc(var(--i) * 32ms)}
+@keyframes wIn{to{opacity:1;transform:none}}
+.turn.user{align-self:flex-end;max-width:85%;text-align:right}
+.turn.user .bubble{display:inline-block;padding:10px 16px;border-radius:18px 18px 6px 18px;background:rgba(79,123,255,.16);border:1px solid rgba(79,123,255,.28);color:var(--mist);font-size:16px;text-align:left}
+.turn.user .via{display:block;font-size:13px;color:var(--faint);margin-top:4px}
+.replies{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.replies .chip{font-size:15px;min-height:40px;padding:0 16px}
+.turn.past .replies{display:none}
+
+.thinking{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:15px}
+.thinking .dots{display:flex;gap:6px}
+.thinking .dots span{width:8px;height:8px;border-radius:50%;background:var(--blue);animation:bob 1.1s ease-in-out infinite}
+.thinking .dots span:nth-child(2){animation-delay:.15s;background:#7D9CFF}
+.thinking .dots span:nth-child(3){animation-delay:.3s;background:var(--mint)}
+@keyframes bob{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-7px);opacity:1}}
+
+.opener h2{font:600 clamp(1.7rem,3.6vw,2.5rem)/1.15 var(--display);letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+.opener p{color:var(--muted);margin:0;max-width:46ch}
+
+/* next step card */
+.step{
+  position:relative;border-radius:var(--r-lg);padding:clamp(22px,3.5vw,32px);
+  background:linear-gradient(160deg,rgba(98,240,197,.13),rgba(21,36,77,.75) 45%,rgba(12,22,49,.9));
+  border:1px solid rgba(98,240,197,.35);overflow:hidden;
+  box-shadow:0 30px 80px -40px rgba(98,240,197,.45);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  animation:stepIn .7s var(--ease) both;
+}
+@keyframes stepIn{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}
+.step::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(600px 160px at 0% 0%,rgba(98,240,197,.18),transparent 60%)}
+.step-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.step-title{font:700 16px/1 var(--display);color:var(--mint);letter-spacing:.02em;display:flex;align-items:center;gap:10px}
+.step-title svg{width:20px;height:20px}
+.mins{font-size:14px;color:var(--mist);background:rgba(255,255,255,.07);border:1px solid var(--line);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.step-action{font:600 clamp(1.4rem,2.8vw,1.9rem)/1.22 var(--display);letter-spacing:-.015em;margin:0 0 16px;text-wrap:pretty}
+.step-first{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px;font-size:16px}
+.step-first b{color:var(--mint);white-space:nowrap}
+.step-why{color:var(--muted);margin:0 0 22px;font-size:16px}
+.step-btns{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+.step.used{opacity:.55;filter:saturate(.6);box-shadow:none}
+.step.used .step-btns{display:none}
+.step.complete{opacity:1;filter:none;border-color:var(--mint)}
+.step .stamp{display:none;align-items:center;gap:8px;color:var(--mint);font-weight:700;margin-top:4px}
+.step.complete .stamp{display:flex}
+.step .stamp svg{width:22px;height:22px}
+.step .stamp path{stroke-dasharray:30;stroke-dashoffset:30;animation:draw .5s .1s var(--ease) forwards}
+
+.note{border-radius:var(--r-md);padding:18px 20px;border:1px solid rgba(255,200,118,.35);background:rgba(255,200,118,.07);font-size:16px}
+.note strong{display:block;margin-bottom:4px;color:var(--amber)}
+.note .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.note .btn{min-height:42px;font-size:15px;padding:0 16px}
+
+.summary{border-radius:var(--r-lg);padding:28px;border:1px solid var(--line);background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.summary h3{font:700 clamp(1.4rem,2.6vw,1.8rem)/1.2 var(--display);margin:0 0 16px}
+.summary dl{margin:0 0 22px;display:grid;gap:14px}
+.summary dt{font-size:14px;color:var(--muted)}
+.summary dd{margin:2px 0 0;font-size:17px}
+.summary ul{margin:4px 0 0;padding-left:20px}
+
+/* aside */
+.panel h3{font:600 15px/1.3 var(--text);color:var(--muted);margin:0 0 12px}
+.blocker-label{font:700 1.5rem/1.15 var(--display);letter-spacing:-.01em;margin:0 0 8px;transition:opacity .3s}
+.blocker-insight{color:var(--muted);font-size:15px;margin:0 0 14px}
+.conf{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--faint)}
+.conf-bar{flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:hidden}
+.conf-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--mint));border-radius:inherit;transition:width .8s var(--ease)}
+.panel.empty .blocker-label{color:var(--faint);font-size:1.15rem}
+.flash{animation:flash .9s var(--ease)}
+@keyframes flash{0%{text-shadow:0 0 0 transparent}30%{text-shadow:0 0 18px rgba(98,240,197,.8);color:#fff}100%{text-shadow:none}}
+.done-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.done-list li{display:flex;gap:10px;font-size:15px;color:var(--mist)}
+.done-list li svg{width:18px;height:18px;color:var(--mint);flex:none;margin-top:3px}
+.done-list .empty{color:var(--faint)}
+.insight-strip{display:none}
+
+/* dock */
+.dock{
+  border-top:1px solid var(--line);background:rgba(6,11,28,.72);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  padding:12px clamp(14px,3vw,28px) calc(14px + var(--safe-b));position:relative;z-index:5;
+}
+.dock-inner{max-width:760px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+.states{display:flex;gap:4px;list-style:none;margin:0;padding:4px;border-radius:999px;background:rgba(255,255,255,.03);border:1px solid var(--line)}
+.states li{font-size:13px;padding:5px 11px;border-radius:999px;color:var(--faint);transition:all .3s var(--ease)}
+.states li.on{background:rgba(98,240,197,.14);color:var(--mint)}
+.states li.on[data-s="thinking"],.states li.on[data-s="understanding"]{background:rgba(79,123,255,.18);color:#AFC3FF}
+.live{min-height:1.5em;max-width:640px;text-align:center;font-size:17px;color:var(--mist);transition:opacity .2s}
+.live.dim{color:var(--muted);font-size:15px}
+.dock-row{display:flex;align-items:center;justify-content:center;gap:clamp(14px,4vw,34px);width:100%}
+.dock-orb{--size:88px}
+.side-btn{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line);transition:background .2s,border-color .2s}
+.side-btn:hover{background:rgba(255,255,255,.08)}
+.side-btn[aria-pressed="true"]{border-color:rgba(98,240,197,.55);color:var(--mint)}
+.side-btn svg{width:20px;height:20px}
+.composer{display:flex;gap:10px;width:100%;align-items:flex-end}
+.composer textarea{
+  flex:1;resize:none;min-height:52px;max-height:160px;padding:14px 18px;border-radius:24px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:17px;line-height:1.4;outline:none;
+  transition:border-color .2s,background .2s;
+}
+.composer textarea:focus{border-color:rgba(98,240,197,.55);background:rgba(255,255,255,.07)}
+.composer textarea::placeholder{color:var(--faint)}
+.send{width:52px;height:52px;border-radius:50%;border:0;background:var(--mint);color:var(--mint-ink);display:grid;place-items:center;flex:none;transition:transform .15s,opacity .2s}
+.send:active{transform:scale(.94)}
+.send[disabled]{opacity:.35}
+.send svg{width:22px;height:22px}
+
+/* focus mode */
+.focus{
+  position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;
+  background:rgba(4,8,20,.88);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  animation:fadeIn .35s ease both;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.focus-in{max-width:620px;width:100%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:18px}
+.ring{position:relative;width:min(240px,58vw);aspect-ratio:1;border-radius:50%;box-shadow:0 0 60px -18px rgba(98,240,197,.55)}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .track{stroke:rgba(255,255,255,.07)}
+.ring .prog{stroke:var(--mint);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.ring .time{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(2.4rem,9vw,3.4rem)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ring .time small{display:block;font:400 14px/1.4 var(--text);color:var(--muted);letter-spacing:0;margin-top:6px}
+.focus h2{font:600 clamp(1.4rem,3.4vw,2rem)/1.22 var(--display);margin:0;text-wrap:balance}
+.focus .first{color:var(--muted);margin:0}
+.focus .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.focus .close{position:absolute;top:max(16px,env(safe-area-inset-top));right:16px}
+
+/* sheet (settings + confirm) */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(2,5,14,.6);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn .25s ease both}
+.sheet{
+  width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--navy);border:1px solid var(--line);
+  border-radius:var(--r-lg) var(--r-lg) 0 0;padding:26px 24px calc(24px + var(--safe-b));animation:up .35s var(--ease) both;
+}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:var(--r-lg)}}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.sheet h2{font:700 1.5rem/1.2 var(--display);margin:0 0 6px}
+.sheet p{color:var(--muted);margin:0 0 18px;font-size:15px}
+.field{display:grid;gap:8px;margin-bottom:18px}
+.field label{font-weight:700;font-size:15px}
+.field input[type=url],.field select{height:48px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.05);padding:0 14px;font-size:16px;outline:none}
+.field input:focus,.field select:focus{border-color:rgba(98,240,197,.6)}
+.field select option{background:var(--navy)}
+.field .hint{font-size:14px;color:var(--faint)}
+.inline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.result{font-size:14px;color:var(--muted)}
+.result.ok{color:var(--mint)}.result.bad{color:var(--danger)}
+.diag{font-size:13px;color:var(--faint);background:rgba(0,0,0,.2);border-radius:var(--r-sm);padding:12px 14px;line-height:1.7;margin:0 0 18px}
+.sheet-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+
+/* toast + celebration particles */
+.toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:60;max-width:min(92vw,520px);
+  background:var(--deep);border:1px solid var(--line);padding:12px 18px;border-radius:16px;font-size:15px;box-shadow:0 20px 50px -20px #000;animation:up .3s var(--ease) both}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:70}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+@media (max-width:1023px){
+  .s-body{grid-template-columns:minmax(0,1fr)}
+  .aside{display:none}
+  .insight-strip{display:flex;align-items:center;gap:10px;margin:0 auto;max-width:760px;width:100%;padding:10px clamp(18px,4vw,40px) 0;font-size:14px;color:var(--muted)}
+  .insight-strip b{color:var(--mist);font-family:var(--display);font-size:15px}
+  .insight-strip i{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);flex:none}
+}
+@media (max-width:1023px){
+  .s-head .icon-btn .lbl{display:none}
+  .s-head .icon-btn{width:42px;padding:0;justify-content:center}
+}
+@media (max-width:760px){ .s-head .lbl-brand{display:none} }
+@media (max-width:899px){
+  .home-grid{grid-template-columns:1fr;text-align:left;padding-top:28px}
+  .talk{order:-1}
+  .home h1{max-width:15ch}
+}
+@media (max-width:640px){
+  .journey li span{display:none}
+  .journey li+li::before{width:16px;margin:0 6px}
+  .icon-btn .lbl{display:none}
+  .icon-btn{width:42px;padding:0;justify-content:center}
+  .states li{padding:5px 8px;font-size:12px}
+  .hero-orb{--size:180px}
+  .home h1{font-size:clamp(2.3rem,11vw,3rem)}
+  .untangle{width:200px;margin-bottom:14px}
+  .step-btns .btn{flex:1 1 auto}
+}
+@media (max-width:480px){
+  .states{align-items:center;max-width:100%}
+  .states li:not(.on){font-size:0;padding:0;width:7px;height:7px;margin:0 5px;background:var(--faint);opacity:.6}
+  .states li.on{font-size:13px;padding:5px 12px}
+}
+@media (max-height:640px) and (min-width:641px){ .hero-orb{--size:170px} }
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;animation-delay:0ms!important}
+  .turn.ai p .w{opacity:1;transform:none}
+  .stream-wrap{scroll-behavior:auto}
+}
 </style>
 </head>
 <body>
-<header><div class="logo">UN<span>STUCK</span></div></header>
-<main>
-<h1>Let's get you unstuck.</h1>
-<p class="intro">You don't have to figure everything out right now. Tell me what's going on, and we'll find one small next step.</p>
-<div class="chat">
-<div id="messages" aria-live="polite">
-<div class="message bot">Hi! What's making you feel stuck right now? You can type or use the microphone.</div>
+<div class="sky" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<noscript><p style="padding:24px;position:relative;z-index:2">UNSTUCK needs JavaScript turned on.</p></noscript>
+
+<!-- SVG icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mic" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M19 11a7 7 0 0 1-14 0M12 18v3"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor"/></symbol>
+  <symbol id="i-keys" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M8 14.5h8"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 9.5h3.5L12 5v14l-4.5-4.5H4z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="m16 9.5 5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4 5.3 5.3"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></symbol>
+  <symbol id="i-pile" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 8l8-4 8 4-8 4zM4 12l8 4 8-4M4 16l8 4 8-4"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M10 8.5v7l5.5-3.5z"/></symbol>
+  <symbol id="i-q" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.3M12 17h.01"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 21v-7M12 14 6 8M12 14l6-6M6 8V4M6 4H3M6 4h3M18 8V4M18 4h-3M18 4h3"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><path fill="currentColor" d="M6 12a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0Zm7.6 0a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0Zm7.6 0a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-logo" viewBox="0 0 64 64"><path d="M8 40c6-14 12 6 18-8s10 4 14-6" fill="none" stroke="#62F0C5" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="22" r="6" fill="#62F0C5"/></symbol>
+</svg>
+
+<div class="app">
+
+<!-- ======================= HOME ======================= -->
+<section class="screen home" id="home" aria-labelledby="home-title">
+  <header class="home-top">
+    <span class="brand" aria-label="UNSTUCK"><svg><use href="#i-logo"/></svg>UNSTUCK</span>
+    <div class="s-actions">
+      <button class="conn" id="connBadge" data-state="checking" type="button"><i></i><span>Checking AI connection…</span></button>
+      <button class="icon-btn" type="button" data-open-settings aria-label="Settings"><svg><use href="#i-gear"/></svg><span class="lbl">Settings</span></button>
+    </div>
+  </header>
+
+  <div class="home-grid">
+    <div class="pitch">
+      <svg class="untangle" viewBox="0 0 300 70" aria-hidden="true">
+        <path class="knot" d="M6 40c14-30 40-30 34 0s-34 18-20-6 44-22 40 6-26 22-12 0 36-16 44 6c5 13 12 8 20-6"/>
+        <path class="path" d="M132 40H280"/>
+        <circle class="dot" cx="284" cy="40" r="7"/>
+      </svg>
+      <h1 id="home-title">Feeling stuck? Let's find your next move.</h1>
+      <p class="lede">You don't need to solve everything right now. We'll figure out what's stopping you, and find one small step forward.</p>
+      <p class="starts-label" id="startsLabel">Or start with what's closest:</p>
+      <div class="starts" role="group" aria-labelledby="startsLabel">
+        <button class="chip" type="button" data-start="I have too much to do and I don't know what to focus on."><svg class="ic"><use href="#i-pile"/></svg>Too much to do</button>
+        <button class="chip" type="button" data-start="I need to start something, but I can't get myself to begin."><svg class="ic"><use href="#i-start"/></svg>I can't start</button>
+        <button class="chip" type="button" data-start="I don't know what I'm supposed to do next."><svg class="ic"><use href="#i-q"/></svg>I don't know what to do</button>
+        <button class="chip" type="button" data-start="I'm stuck on a decision and can't choose."><svg class="ic"><use href="#i-fork"/></svg>I'm making a decision</button>
+        <button class="chip" type="button" data-start=""><svg class="ic"><use href="#i-dots"/></svg>Something else</button>
+      </div>
+    </div>
+
+    <div class="talk">
+      <button class="orb-btn hero-orb" id="heroOrb" type="button" data-state="ready" aria-describedby="heroSub">
+        <canvas aria-hidden="true"></canvas>
+        <span class="orb-core"><svg class="i-mic"><use href="#i-mic"/></svg><svg class="i-stop"><use href="#i-stop"/></svg></span>
+        <span class="sr-only">Talk to UNSTUCK</span>
+      </button>
+      <p class="talk-label" aria-hidden="true">Talk to UNSTUCK</p>
+      <p class="talk-sub" id="heroSub">Tap and say what's going on.</p>
+      <button class="linkish" id="typeInstead" type="button"><svg><use href="#i-keys"/></svg>Type instead</button>
+    </div>
+  </div>
+
+  <footer class="home-foot">
+    <span>You don't need to figure everything out. Just your next step.</span>
+    <span>Your words go to the AI only to answer you. Nothing is saved.</span>
+  </footer>
+</section>
+
+<!-- ======================= SESSION ======================= -->
+<section class="screen session" id="session" hidden aria-label="UNSTUCK session">
+  <header class="s-head">
+    <button class="brand" id="homeBtn" type="button" aria-label="UNSTUCK home"><svg><use href="#i-logo"/></svg><span class="lbl-brand">UNSTUCK</span></button>
+    <ol class="journey" id="journey" aria-label="Progress">
+      <li data-stage="unload"><i></i><span>Share</span></li>
+      <li data-stage="explore"><i></i><span>Understand</span></li>
+      <li data-stage="pinpoint"><i></i><span>Pinpoint</span></li>
+      <li data-stage="step"><i></i><span>Next step</span></li>
+    </ol>
+    <div class="s-actions">
+      <button class="icon-btn" id="voiceToggle" type="button" aria-pressed="true" title="Read replies aloud">
+        <svg class="on"><use href="#i-speaker"/></svg><svg class="off"><use href="#i-mute"/></svg><span class="lbl">Voice</span>
+      </button>
+      <button class="icon-btn" type="button" data-open-settings aria-label="Settings"><svg><use href="#i-gear"/></svg><span class="lbl">Settings</span></button>
+      <button class="icon-btn" id="resetBtn" type="button"><svg><use href="#i-reset"/></svg><span class="lbl">Start over</span></button>
+    </div>
+  </header>
+
+  <div class="insight-strip" id="insightStrip" hidden><i></i><span>In the way:</span> <b id="stripLabel"></b></div>
+
+  <div class="s-body">
+    <div class="stream-wrap" id="streamWrap">
+      <div class="stream" id="stream" aria-live="polite"></div>
+    </div>
+    <aside class="aside" aria-label="Session insight">
+      <section class="panel empty" id="blockerPanel">
+        <h3>What seems to be in the way</h3>
+        <p class="blocker-label" id="blockerLabel">Still listening</p>
+        <p class="blocker-insight" id="blockerInsight">This fills in as we talk. You can correct it any time.</p>
+        <div class="conf" id="confRow" hidden><span>Confidence</span><div class="conf-bar"><span id="confBar"></span></div></div>
+      </section>
+      <section class="panel">
+        <h3>Steps done</h3>
+        <ul class="done-list" id="doneList"><li class="empty">None yet. One is all you need.</li></ul>
+      </section>
+    </aside>
+  </div>
+
+  <div class="dock">
+    <div class="dock-inner">
+      <ol class="states" id="states" aria-label="Status">
+        <li data-s="ready" class="on">Ready</li>
+        <li data-s="listening">Listening</li>
+        <li data-s="understanding">Understanding</li>
+        <li data-s="thinking">Thinking</li>
+        <li data-s="responding">Responding</li>
+      </ol>
+      <div class="live dim" id="live" aria-live="polite">Tap the mic to talk, or type.</div>
+      <div class="composer" id="composer" hidden>
+        <label for="textIn" class="sr-only">Type your message</label>
+        <textarea id="textIn" rows="1" placeholder="Type what's going on…" enterkeyhint="send"></textarea>
+        <button class="send" id="sendBtn" type="button" aria-label="Send" disabled><svg><use href="#i-send"/></svg></button>
+      </div>
+      <div class="dock-row">
+        <button class="side-btn" id="keysBtn" type="button" aria-pressed="false" aria-label="Type instead"><svg><use href="#i-keys"/></svg></button>
+        <button class="orb-btn dock-orb" id="dockOrb" type="button" data-state="ready" aria-label="Start talking">
+          <canvas aria-hidden="true"></canvas>
+          <span class="orb-core"><svg class="i-mic"><use href="#i-mic"/></svg><svg class="i-stop"><use href="#i-stop"/></svg></span>
+        </button>
+        <button class="side-btn" id="stopSpeakBtn" type="button" aria-label="Stop speaking" disabled><svg><use href="#i-mute"/></svg></button>
+      </div>
+    </div>
+  </div>
+</section>
 </div>
-<div class="controls">
-<input id="input" placeholder="Tell me what's going on..." maxlength="2000" autocomplete="off">
-<button id="mic" title="Speak" aria-label="Speak">🎙️</button>
-<button id="send">Send</button>
+
+<!-- ======================= FOCUS MODE ======================= -->
+<div class="focus" id="focus" hidden role="dialog" aria-modal="true" aria-labelledby="focusAction">
+  <button class="icon-btn close" id="focusClose" type="button"><svg><use href="#i-x"/></svg><span class="lbl">Back</span></button>
+  <div class="focus-in">
+    <div class="ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="52"/><circle class="prog" id="ringProg" cx="60" cy="60" r="52"/></svg>
+      <div class="time"><div><span id="focusTime">10:00</span><small id="focusTimeNote">just this one thing</small></div></div>
+    </div>
+    <h2 id="focusAction"></h2>
+    <p class="first" id="focusFirst"></p>
+    <div class="row">
+      <button class="btn" id="focusPause" type="button">Pause</button>
+      <button class="btn" id="focusMore" type="button">+5 min</button>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="focusDone" type="button"><svg><use href="#i-check"/></svg>Done</button>
+      <button class="btn" id="focusStuck" type="button">I'm still stuck</button>
+    </div>
+  </div>
 </div>
-<button id="voice">🔊 Voice ON</button>
-<div id="read" aria-live="polite">
-<span class="label" id="blockerType"></span>
-<div id="insight"></div>
-<div id="goal"></div>
+
+<!-- ======================= SETTINGS ======================= -->
+<div class="scrim" id="settings" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h2 id="setTitle">Settings</h2>
+    <p>UNSTUCK's AI runs on your own secure server, so no keys are stored in this website.</p>
+    <div class="field">
+      <label for="apiInput">AI server address</label>
+      <input type="url" id="apiInput" placeholder="https://unstuck-ai.yourname.workers.dev" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="inline"><button class="btn" id="testBtn" type="button">Test connection</button><span class="result" id="testResult" aria-live="polite"></span></div>
+      <span class="hint">Saved on this device only.</span>
+    </div>
+    <div class="field">
+      <label for="micMode">Voice input</label>
+      <select id="micMode">
+        <option value="auto">Automatic (recommended)</option>
+        <option value="browser">Browser speech recognition</option>
+        <option value="record">Record and transcribe on the server</option>
+      </select>
+      <span class="hint" id="micModeHint"></span>
+    </div>
+    <div class="diag" id="diag"></div>
+    <div class="sheet-btns"><button class="btn primary" id="settingsDone" type="button">Done</button></div>
+  </div>
 </div>
-<div id="next" aria-live="polite">
-<div class="top"><h3>Your next step</h3><span id="mins"></span></div>
-<p id="step"></p>
-<p class="step-meta" id="why"></p>
-<p class="step-meta"><b>Done when:</b> <span id="doneWhen"></span></p>
-<div class="step-actions">
-<button id="timer">⏱ Start timer</button>
-<button id="done">✓ I did it</button>
-<button id="another">Too hard / doesn't fit</button>
+
+<!-- ======================= CONFIRM ======================= -->
+<div class="scrim" id="confirm" hidden>
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confTitle" aria-describedby="confText">
+    <h2 id="confTitle">Start over?</h2>
+    <p id="confText">This clears the conversation. Nothing is saved after you leave.</p>
+    <div class="sheet-btns">
+      <button class="btn" id="confKeep" type="button">Keep going</button>
+      <button class="btn primary" id="confYes" type="button">Start over</button>
+    </div>
+  </div>
 </div>
-</div>
-<div id="progress"></div>
-</div>
-<footer>UNSTUCK · Just one step at a time</footer>
-</main>
+
 <script>
-// Where the AI backend lives. "/api/chat" works when the site and backend are
-// deployed together on Vercel. If you host the page somewhere else (e.g. GitHub
-// Pages), change this to your full backend URL, e.g.
-// "https://your-project.vercel.app/api/chat"
-const API_URL = "/api/chat";
+/* =====================================================================
+   UNSTUCK — app logic
+   Sections: config · utils · audio/levels · orb · voice input · voice output
+             · api · session controller · focus mode · settings · boot
+   ===================================================================== */
+'use strict';
 
-const messages = document.getElementById("messages");
-const input = document.getElementById("input");
-const sendBtn = document.getElementById("send");
-const micBtn = document.getElementById("mic");
-const voiceBtn = document.getElementById("voice");
-const nextBox = document.getElementById("next");
-const stepEl = document.getElementById("step");
-const doneBtn = document.getElementById("done");
-const anotherBtn = document.getElementById("another");
-const readBox = document.getElementById("read");
-const progressEl = document.getElementById("progress");
+/* ---------- CONFIG ---------------------------------------------------
+   Paste your Cloudflare Worker address between the quotes, e.g.
+   const DEFAULT_API_URL = 'https://unstuck-ai.yourname.workers.dev';
+   (You can also set it from the Settings button without editing code.)  */
+const DEFAULT_API_URL = location.hostname.endsWith('.up.railway.app') ? location.origin : '';
+const REQUEST_TIMEOUT_MS = 35000;
 
-const BLOCKER_LABELS = {
-  unclear: "Unclear finish line", too_big: "Too big to grab", unfamiliar: "Never done this before",
-  overwhelmed: "Too many things at once", fear: "Fear / perfectionism",
-  missing_info: "Waiting on something", low_energy: "Low energy", other: "What's in the way"
+/* ---------- utils ---------- */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('unstuck.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('unstuck.' + k, JSON.stringify(v)); } catch {} },
+};
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function el(tag, attrs = {}, kids = []) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of [].concat(kids)) if (c != null) n.append(c.nodeType ? c : document.createTextNode(c));
+  return n;
+}
+function icon(id) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const u = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  u.setAttribute('href', '#' + id); s.append(u); s.setAttribute('aria-hidden', 'true'); return s;
+}
+let toastTimer;
+function toast(msg, ms = 4200) {
+  $('.toast')?.remove(); clearTimeout(toastTimer);
+  const t = el('div', { class: 'toast', role: 'status', text: msg });
+  document.body.append(t);
+  toastTimer = setTimeout(() => t.remove(), ms);
+}
+
+const ENV = (() => {
+  const ua = navigator.userAgent;
+  const iOS = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  return {
+    iOS,
+    mobile: iOS || /Android|Mobile/i.test(ua),
+    iOSOtherBrowser: iOS && /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua), // speech recognition is exposed but not functional there
+    standalone: navigator.standalone === true || matchMedia('(display-mode: standalone)').matches,
+    secure: window.isSecureContext,
+    SR,
+    canRecord: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder),
+    tts: 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window,
+    lang: navigator.language || 'en-US',
+  };
+})();
+
+/* ---------- audio context + live levels ---------- */
+const Sound = {
+  ctx: null, analyser: null, src: null, data: null,
+  energy: 0, // event-driven energy (used when we can't tap the mic directly)
+  unlock() {
+    try {
+      if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    } catch {}
+  },
+  attach(stream) {
+    if (!this.ctx) return;
+    try {
+      this.detach();
+      this.src = this.ctx.createMediaStreamSource(stream);
+      this.analyser = this.ctx.createAnalyser();
+      this.analyser.fftSize = 256; this.analyser.smoothingTimeConstant = 0.72;
+      this.src.connect(this.analyser);
+      this.data = new Uint8Array(this.analyser.frequencyBinCount);
+    } catch (e) { console.warn('analyser failed', e); }
+  },
+  detach() { try { this.src && this.src.disconnect(); } catch {} this.src = null; this.analyser = null; },
+  bump(v = 0.6) { this.energy = Math.min(1, this.energy + v); },
+  /** fill `out` with n bands 0..1; returns overall level */
+  bands(out) {
+    const n = out.length;
+    if (this.analyser) {
+      this.analyser.getByteFrequencyData(this.data);
+      const usable = Math.floor(this.data.length * 0.7);
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const mirror = i < n / 2 ? i : n - 1 - i; // symmetric ring
+        const idx = Math.floor(Math.pow(mirror / (n / 2), 1.7) * usable); // spread voice frequencies around the ring
+        const v = this.data[idx] / 255; out[i] = v; sum += v;
+      }
+      return sum / n;
+    }
+    this.energy *= 0.94;
+    const t = performance.now() / 1000;
+    for (let i = 0; i < n; i++) out[i] = this.energy * (0.45 + 0.55 * Math.abs(Math.sin(i * 0.9 + t * 7) * Math.cos(i * 0.37 - t * 3)));
+    return this.energy * 0.6;
+  },
+  /** RMS level 0..1 for silence detection */
+  level() {
+    if (!this.analyser) return 0;
+    const buf = new Uint8Array(this.analyser.fftSize);
+    this.analyser.getByteTimeDomainData(buf);
+    let s = 0; for (const b of buf) { const x = (b - 128) / 128; s += x * x; }
+    return Math.sqrt(s / buf.length);
+  },
 };
 
-let voice = true, last = "", busy = false, stepsDone = 0;
-// What happened this session — the agent reads it through its get_session_progress tool.
-const progress = { done: [], rejected: [], startedAt: Date.now() };
-let currentStep = null;
-// {role:"user", content} | {role:"assistant", content, blocker, nextStep}
-// The agent's blocker and step go back with the history, so it remembers what it suggested.
-const history = [];
+/* ---------- the orb (canvas visualiser) ---------- */
+class Orb {
+  constructor(btn) {
+    this.btn = btn; this.c = btn.querySelector('canvas'); this.g = this.c.getContext('2d');
+    this.state = 'ready'; this.bands = new Float32Array(72); this.smooth = new Float32Array(72); this.raf = 0;
+    this.frame = this.frame.bind(this);
+    new ResizeObserver(() => this.resize()).observe(btn);
+    this.resize();
+  }
+  resize() {
+    const r = this.c.getBoundingClientRect(); const d = Math.min(window.devicePixelRatio || 1, 2);
+    this.w = this.c.width = Math.max(1, Math.round(r.width * d)); this.h = this.c.height = Math.max(1, Math.round(r.height * d));
+    this.draw(performance.now());
+  }
+  set(state) { this.state = state; this.btn.dataset.state = state; this.kick(); }
+  kick() { if (!this.raf) this.raf = requestAnimationFrame(this.frame); }
+  frame(t) {
+    this.raf = 0;
+    if (!this.btn.offsetParent) return; // hidden
+    this.draw(t);
+    if (!reduceMotion.matches || this.state === 'listening') this.raf = requestAnimationFrame(this.frame);
+  }
+  draw(t) {
+    const g = this.g, w = this.w, h = this.h, cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) * 0.19; // core radius ≈ orb-core
+    const s = t / 1000; const st = this.state;
+    g.clearRect(0, 0, w, h);
+    let level = 0;
+    if (st === 'listening') level = Sound.bands(this.bands);
+    const N = this.bands.length;
+    for (let i = 0; i < N; i++) {
+      let target;
+      if (st === 'listening') target = this.bands[i];
+      else if (st === 'responding') target = 0.18 + 0.22 * Math.max(0, Math.sin(s * 5 + i * 0.5)) * (0.6 + Sound.energy);
+      else if (st === 'understanding') target = 0.12 + 0.1 * Math.sin(s * 9 - i * 0.6);
+      else target = 0.05 + 0.04 * Math.sin(s * 1.3 + i * 0.35);
+      this.smooth[i] += (target - this.smooth[i]) * 0.25;
+    }
+    if (st === 'responding') Sound.energy *= 0.96;
 
-function add(t, c) {
-  const d = document.createElement("div");
-  d.className = "message " + c;
-  d.textContent = t;
-  messages.appendChild(d);
-  messages.scrollTop = messages.scrollHeight;
-  return d;
-}
+    // glow
+    const breathe = st === 'ready' ? 0.5 + 0.5 * Math.sin(s * 1.6) : 0;
+    const glowA = st === 'listening' ? 0.25 + level * 1.4 : st === 'thinking' ? 0.2 : 0.14 + breathe * 0.1;
+    const mint = '98,240,197', blue = '79,123,255';
+    const tone = st === 'thinking' || st === 'understanding' ? blue : mint;
+    const grad = g.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 2.6);
+    grad.addColorStop(0, `rgba(${tone},${Math.min(.55, glowA)})`); grad.addColorStop(1, `rgba(${tone},0)`);
+    g.fillStyle = grad; g.beginPath(); g.arc(cx, cy, R * 2.6, 0, Math.PI * 2); g.fill();
 
-function setBusy(b) {
-  busy = b;
-  sendBtn.disabled = b;
-  input.disabled = b;
-  doneBtn.disabled = b;
-  anotherBtn.disabled = b;
-  if (!b) input.focus();
-}
-
-function speak(text) {
-  if (!voice || !("speechSynthesis" in window) || !text) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.rate = 1;
-  window.speechSynthesis.speak(u);
-}
-
-function showRead(goal, blocker) {
-  if (!blocker) return;
-  document.getElementById("blockerType").textContent = "What's in the way: " + (BLOCKER_LABELS[blocker.type] || BLOCKER_LABELS.other);
-  document.getElementById("insight").textContent = blocker.insight || "";
-  document.getElementById("goal").textContent = goal ? "Goal: " + goal : "";
-  readBox.style.display = "block";
-}
-
-function showStep(step) {
-  stopTimer();
-  currentStep = step || null;
-  if (!step) { nextBox.style.display = "none"; return; }
-  stepEl.textContent = step.action;
-  document.getElementById("why").textContent = step.why || "";
-  document.getElementById("doneWhen").textContent = step.doneWhen || "";
-  document.getElementById("mins").textContent = "~" + step.minutes + " min";
-  nextBox.style.display = "block";
-}
-
-function showProgress() {
-  if (!stepsDone) return;
-  progressEl.textContent = "✓ " + stepsDone + (stepsDone === 1 ? " step" : " steps") + " done — you're moving.";
-  progressEl.style.display = "block";
-}
-
-async function send(textOverride) {
-  if (busy) return;
-  const text = (textOverride ?? input.value).trim();
-  if (!text) return;
-
-  input.value = "";
-  add(text, "user");
-  history.push({ role: "user", content: text });
-  setBusy(true);
-  const typing = add("Thinking…", "bot typing");
-
-  try {
-    const res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        messages: history,
-        progress: { done: progress.done, rejected: progress.rejected,
-                    minutesInSession: (Date.now() - progress.startedAt) / 60000 }
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || "Something went wrong (" + res.status + ").");
-
-    const reply = (data.reply || "").trim() || "I'm here. Tell me a bit more?";
-    typing.remove();
-    add(reply, "bot");
-    history.push({ role: "assistant", content: reply, blocker: data.blocker || null, nextStep: data.nextStep || null });
-    last = reply;
-    if (data.stage === "safety") { readBox.style.display = "none"; }
-    else showRead(data.goal, data.blocker);
-    showStep(data.nextStep);
-    speak(reply + (data.nextStep ? " Your next step: " + data.nextStep.action : ""));
-    return true;
-  } catch (err) {
-    typing.remove();
-    add("Sorry — I couldn't reach the server. " + err.message + " Please try again.", "bot error");
-    // Remove the failed user turn so the conversation stays consistent on retry.
-    history.pop();
-    if (!textOverride) input.value = text;
-    return false;
-  } finally {
-    setBusy(false);
+    if (st === 'thinking') {
+      g.lineCap = 'round';
+      [[1.32, 1.3, mint, .9], [1.55, -0.9, blue, .8], [1.78, 0.6, '175,195,255', .5]].forEach(([k, sp, col, a], j) => {
+        g.strokeStyle = `rgba(${col},${a})`; g.lineWidth = Math.max(2, R * 0.05);
+        const a0 = s * sp * Math.PI + j;
+        g.beginPath(); g.arc(cx, cy, R * k, a0, a0 + Math.PI * (0.55 + 0.25 * Math.sin(s * 2 + j))); g.stroke();
+      });
+      return;
+    }
+    // radial bars
+    g.lineCap = 'round';
+    const base = R * 1.22, span = R * 1.25;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 - Math.PI / 2;
+      const len = R * 0.04 + this.smooth[i] * span;
+      const x1 = cx + Math.cos(a) * base, y1 = cy + Math.sin(a) * base;
+      const x2 = cx + Math.cos(a) * (base + len), y2 = cy + Math.sin(a) * (base + len);
+      const alpha = st === 'listening' ? 0.35 + this.smooth[i] * 0.65 : st === 'ready' ? 0.22 + breathe * 0.12 : 0.45;
+      g.strokeStyle = `rgba(${tone},${alpha})`; g.lineWidth = Math.max(1.5, R * 0.045);
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
   }
 }
 
-sendBtn.addEventListener("click", () => send());
-input.addEventListener("keydown", e => {
-  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
-});
+/* ---------- voice input ---------------------------------------------
+   Two real paths, never simulated:
+   1) 'browser' – Web Speech API (Chrome, Edge, Safari incl. iPad when Siri is on)
+   2) 'record'  – MediaRecorder → your server → Whisper speech-to-text
+   ------------------------------------------------------------------ */
+const Voice = {
+  active: false, mode: null, rec: null, stream: null, mr: null, chunks: [], timers: [],
+  handlers: { partial() {}, final() {}, error() {}, state() {} },
+  serverSTT: false,
 
-doneBtn.addEventListener("click", async () => {
-  if (busy || !currentStep) return;
-  const step = currentStep.action;
-  progress.done.push(step);
-  if (await send("I did it! What's the next small step?")) { stepsDone++; showProgress(); }
-  else progress.done.pop();
-});
-anotherBtn.addEventListener("click", async () => {
-  if (busy || !currentStep) return;
-  progress.rejected.push(currentStep.action);
-  if (!(await send("That step is too hard or doesn't fit me. Can you give me a different, smaller one?"))) progress.rejected.pop();
-});
+  pickMode() {
+    const pref = store.get('micMode', 'auto');
+    const browserOk = ENV.SR && !ENV.iOSOtherBrowser && !ENV.standalone && ENV.secure;
+    const recordOk = ENV.canRecord && ENV.secure && this.serverSTT;
+    if (pref === 'browser') return browserOk ? 'browser' : null;
+    if (pref === 'record') return recordOk ? 'record' : null;
+    return browserOk ? 'browser' : recordOk ? 'record' : null;
+  },
+  unavailableReason() {
+    if (!ENV.secure) return 'The microphone only works on a secure (https) page.';
+    const pref = store.get('micMode', 'auto');
+    if (pref === 'record' && !this.serverSTT) return 'Recording mode needs the AI server with speech-to-text connected. Check Settings.';
+    if (ENV.iOSOtherBrowser) return this.serverSTT ? '' : 'Voice in this browser needs the AI server connected. Or open this page in Safari.';
+    if (ENV.standalone) return 'Voice needs the AI server when opened from the Home Screen. Or open this page in Safari.';
+    if (!ENV.SR) return ENV.canRecord ? 'This browser has no built-in speech recognition. Connect the AI server to talk, or type instead.' : "This browser can't use the microphone. Please type instead.";
+    return "Voice isn't available right now. Please type instead.";
+  },
+  clearTimers() { this.timers.forEach(clearTimeout); this.timers = []; },
 
-// Step timer — lets the person time-box the step.
-const timerBtn = document.getElementById("timer");
-let timerId = null;
-function stopTimer() {
-  clearInterval(timerId); timerId = null;
-  timerBtn.classList.remove("running");
-  timerBtn.textContent = "⏱ Start timer";
-}
-timerBtn.addEventListener("click", () => {
-  if (timerId) { stopTimer(); return; }
-  if (!currentStep) return;
-  let left = Math.round(currentStep.minutes * 60);
-  const tick = () => {
-    const m = Math.floor(left / 60), s = String(left % 60).padStart(2, "0");
-    timerBtn.textContent = `⏸ ${m}:${s}`;
-    if (left-- <= 0) {
-      stopTimer();
-      timerBtn.textContent = "⏰ Time's up";
-      speak("Time's up. How did it go?");
+  /** must be called directly inside a tap handler (iOS requirement) */
+  start() {
+    if (this.active) return;
+    Sound.unlock();
+    this.mode = this.pickMode();
+    if (!this.mode) { this.handlers.error(this.unavailableReason(), 'unavailable'); return; }
+    this.active = true; this.handlers.state('listening');
+    this.mode === 'browser' ? this.startBrowser() : this.startRecord();
+  },
+  stop() {
+    if (!this.active) return;
+    if (this.mode === 'browser' && this.rec) { try { this.rec.stop(); } catch {} }
+    if (this.mode === 'record' && this.mr && this.mr.state !== 'inactive') this.mr.stop();
+  },
+  cancel() {
+    if (!this.active) return;
+    this.cancelled = true; this.stop();
+  },
+  cleanup() {
+    this.clearTimers(); this.active = false; this.rec = null; this.mr = null;
+    if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null; }
+    Sound.detach(); Sound.energy = 0;
+  },
+
+  startBrowser() {
+    const rec = new ENV.SR(); this.rec = rec; this.cancelled = false;
+    let finalText = '', interim = '', failed = false, heard = false;
+    rec.lang = store.get('srLang', ENV.lang);
+    rec.interimResults = true; rec.maxAlternatives = 1;
+    rec.continuous = !ENV.iOS; // iOS continuous mode is unreliable; it ends after a pause instead
+    const armSilence = (ms) => { this.clearTimers(); this.timers.push(setTimeout(() => { try { rec.stop(); } catch {} }, ms)); };
+    rec.onstart = () => armSilence(9000);
+    rec.onresult = (e) => {
+      interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) finalText += r[0].transcript + ' '; else interim += r[0].transcript;
+      }
+      heard = true; Sound.bump(0.55);
+      this.handlers.partial((finalText + interim).trim());
+      armSilence(2300);
+    };
+    rec.onspeechstart = () => Sound.bump(0.4);
+    rec.onerror = (e) => {
+      failed = true;
+      const code = e.error;
+      if (code === 'aborted' || this.cancelled) return;
+      if (code === 'language-not-supported' && rec.lang !== 'en-US') { store.set('srLang', 'en-US'); }
+      const fallbackOK = ENV.canRecord && this.serverSTT && store.get('micMode', 'auto') === 'auto';
+      if ((code === 'service-not-allowed' || code === 'network') && fallbackOK) {
+        store.set('micMode', 'record');
+        this.handlers.error(code === 'network'
+          ? "Browser speech recognition couldn't reach its service, so I switched to recording mode. Tap the mic again."
+          : "Speech recognition is turned off on this device, so I switched to recording mode. Tap the mic again.", code);
+        return;
+      }
+      const msg = {
+        'no-speech': "I didn't hear anything. Tap the mic and try again.",
+        'audio-capture': 'No microphone was found. Check that one is connected.',
+        'not-allowed': ENV.iOS
+          ? 'Microphone access is blocked. On iPad: tap "aA" in the address bar › Website Settings › Microphone › Allow. Then try again.'
+          : 'Microphone access is blocked. Allow it from the lock icon in the address bar, then try again.',
+        'service-not-allowed': ENV.iOS
+          ? 'Speech recognition needs Siri turned on: Settings › Siri › Talk to Siri. Or type instead.'
+          : 'Speech recognition is turned off in this browser. Please type instead.',
+        'network': 'Speech recognition needs an internet connection. Check it and try again.',
+        'language-not-supported': 'Your language isn\'t supported for speech here. Switched to English. Try again.',
+      }[code] || `Voice input stopped (${code}). Try again or type instead.`;
+      this.handlers.error(msg, code);
+    };
+    rec.onend = () => {
+      const text = (finalText + interim).trim();
+      const cancelled = this.cancelled;
+      this.cleanup();
+      if (cancelled) { this.handlers.state('ready'); return; }
+      if (failed && !text) return; // the error handler already explained what happened
+      if (!text) { this.handlers.error(heard ? "I couldn't make that out. Try again?" : "I didn't hear anything. Tap the mic and try again.", 'empty'); return; }
+      this.handlers.final(text);
+    };
+    try { rec.start(); }
+    catch (e) { this.cleanup(); this.handlers.error('Voice input could not start. Try again.', 'start'); return; }
+
+    // Live waveform from the real mic level on desktop (mobile browsers can't share the mic with speech recognition)
+    if (!ENV.mobile && navigator.mediaDevices?.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then((s) => {
+        if (!this.active || this.rec !== rec) { s.getTracks().forEach((t) => t.stop()); return; }
+        this.stream = s; Sound.attach(s);
+      }).catch(() => {});
     }
-  };
-  timerBtn.classList.add("running");
-  tick();
-  timerId = setInterval(tick, 1000);
-});
+  },
 
-voiceBtn.addEventListener("click", () => {
-  voice = !voice;
-  voiceBtn.textContent = voice ? "🔊 Voice ON" : "🔇 Voice OFF";
-  if (!voice && "speechSynthesis" in window) window.speechSynthesis.cancel();
-  if (voice && last) speak(last);
-});
-
-// Microphone (speech-to-text). Works in Chrome, Edge and Safari.
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, listening = false;
-if (SR) {
-  rec = new SR();
-  rec.lang = navigator.language || "en-US";
-  rec.interimResults = true;
-  rec.continuous = false;
-  rec.onresult = e => {
-    let t = "";
-    for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
-    input.value = t;
-    if (e.results[e.results.length - 1].isFinal) { stopMic(); send(); }
-  };
-  rec.onerror = e => {
-    stopMic();
-    if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-      add("I can't use the microphone — please allow microphone access in your browser, or type instead.", "bot error");
-    }
-  };
-  rec.onend = stopMic;
+  startRecord() {
+    this.cancelled = false;
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } })
+      .then((stream) => {
+        if (!this.active) { stream.getTracks().forEach((t) => t.stop()); return; }
+        this.stream = stream; Sound.attach(stream);
+        const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+        const mime = types.find((t) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+        const mr = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); this.mr = mr; this.chunks = [];
+        mr.ondataavailable = (e) => e.data && e.data.size && this.chunks.push(e.data);
+        mr.onstop = () => this.finishRecord(mr.mimeType || mime || 'audio/webm');
+        mr.start(250);
+        this.handlers.partial('');
+        // stop automatically after a pause once speech was heard; hard cap 60 s
+        let spoke = false, quietSince = 0; const started = performance.now();
+        const tick = () => {
+          if (!this.active || mr.state === 'inactive') return;
+          const lv = Sound.level(), now = performance.now();
+          if (lv > 0.045) { spoke = true; quietSince = 0; } else if (spoke && !quietSince) quietSince = now;
+          if ((spoke && quietSince && now - quietSince > 1800) || now - started > 60000 || (!spoke && now - started > 10000)) { mr.stop(); return; }
+          this.timers.push(setTimeout(tick, 120));
+        };
+        tick();
+      })
+      .catch((err) => {
+        this.cleanup();
+        const denied = err && (err.name === 'NotAllowedError' || err.name === 'SecurityError');
+        this.handlers.error(denied
+          ? (ENV.iOS ? 'Microphone access is blocked. On iPad: tap "aA" in the address bar › Website Settings › Microphone › Allow.' : 'Microphone access is blocked. Allow it from the lock icon in the address bar.')
+          : err && err.name === 'NotFoundError' ? 'No microphone was found.' : 'The microphone could not start. Try again.', 'mic');
+      });
+  },
+  async finishRecord(mime) {
+    const cancelled = this.cancelled; const chunks = this.chunks; this.chunks = [];
+    this.cleanup();
+    if (cancelled) { this.handlers.state('ready'); return; }
+    const blob = new Blob(chunks, { type: mime });
+    if (blob.size < 2000) { this.handlers.error("I didn't catch anything. Tap the mic and try again.", 'empty'); return; }
+    this.handlers.state('understanding');
+    try {
+      const b64 = await blobToBase64(blob);
+      const res = await API.call('/transcribe', { audio: b64, mime, language: (ENV.lang || 'en').slice(0, 2).toLowerCase() });
+      const text = (res.text || '').trim();
+      if (!text) { this.handlers.error("I couldn't make out any words. Try again, a little closer to the mic?", 'empty'); return; }
+      this.handlers.final(text);
+    } catch (e) { this.handlers.error('Speech-to-text failed: ' + e.message, 'stt'); }
+  },
+};
+function blobToBase64(blob) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result).split(',')[1] || '');
+    r.onerror = () => rej(new Error('could not read the recording'));
+    r.readAsDataURL(blob);
+  });
 }
-function stopMic() { listening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎙️"; }
-micBtn.addEventListener("click", () => {
-  if (!rec) { add("Voice input isn't supported in this browser. Try Chrome, Edge or Safari, or just type.", "bot error"); return; }
-  if (busy) return;
-  if (listening) { rec.stop(); stopMic(); return; }
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
+/* ---------- voice output ---------- */
+// Replies are spoken with the server's natural AI voice (/speak) when it's available,
+// and with the browser's built-in voice as a fallback.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+const Speaker = {
+  on: store.get('voiceOut', true), voice: null, speaking: false, unlocked: false, fallbackTimer: 0,
+  audio: null, audioUnlocked: false, ctl: null, pulse: 0,
+  serverVoice() { return !!(API.health && API.health.ok && API.health.speak); },
+  init() {
+    if (!ENV.tts) return;
+    const pick = () => {
+      const vs = speechSynthesis.getVoices(); if (!vs.length) return;
+      const lang = (ENV.lang || 'en').slice(0, 2);
+      const same = vs.filter((v) => v.lang && v.lang.toLowerCase().startsWith(lang));
+      const pool = same.length ? same : vs;
+      const prefs = [/natural/i, /premium|enhanced/i, /Samantha|Ava|Allison|Serena|Karen|Daniel/i, /Google US English|Google UK English Female/i, /Aria|Jenny|Libby/i];
+      this.voice = prefs.map((re) => pool.find((v) => re.test(v.name))).find(Boolean) || pool.find((v) => v.default) || pool[0];
+    };
+    pick(); speechSynthesis.addEventListener?.('voiceschanged', pick);
+  },
+  unlock() { // iOS only lets audio play after it was started inside a user gesture
+    if (!this.audio) { this.audio = new Audio(); this.audio.setAttribute('playsinline', ''); this.audio.preload = 'auto'; }
+    if (!this.audioUnlocked) {
+      try { this.audio.src = SILENT_WAV; const p = this.audio.play(); if (p) p.then(() => { this.audioUnlocked = true; }).catch(() => {}); } catch {}
+    }
+    if (!ENV.tts || this.unlocked) return;
+    try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); this.unlocked = true; } catch {}
+  },
+  speak(text, done) {
+    if (!this.on || !text) { done && done(); return; }
+    this.cancel();
+    if (this.serverVoice()) this.speakAI(text, done);
+    else if (ENV.tts) this.speakBrowser(text, done);
+    else done && done();
+  },
+  async speakAI(text, done) {
+    let finished = false;
+    const end = () => {
+      if (finished) return; finished = true;
+      clearInterval(this.pulse); this.speaking = false; ui.speaking(false); this._end = null; done && done();
+    };
+    this._end = end;
+    const ctl = new AbortController(); this.ctl = ctl;
+    const tm = setTimeout(() => ctl.abort(), 20000);
+    try {
+      const res = await fetch(API.base() + '/speak', {
+        method: 'POST', signal: ctl.signal,
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+      });
+      if (!res.ok) throw new Error('speak ' + res.status);
+      const blob = await res.blob();
+      clearTimeout(tm);
+      if (finished) return;
+      if (!this.audio) { this.audio = new Audio(); this.audio.setAttribute('playsinline', ''); }
+      const a = this.audio, url = URL.createObjectURL(blob);
+      const done2 = () => { URL.revokeObjectURL(url); end(); };
+      a.onended = done2; a.onerror = done2;
+      a.src = url;
+      await a.play();
+      this.speaking = true; ui.speaking(true);
+      this.pulse = setInterval(() => Sound.bump(0.35), 220); // keep the visual alive while it talks
+    } catch (err) {
+      clearTimeout(tm);
+      if (finished) return; // cancelled
+      // AI voice failed (offline, blocked autoplay, server error): use the browser's voice instead.
+      finished = true; this._end = null; clearInterval(this.pulse);
+      if (ENV.tts) this.speakBrowser(text, done); else { this.speaking = false; ui.speaking(false); done && done(); }
+    }
+  },
+  speakBrowser(text, done) {
+    const u = new SpeechSynthesisUtterance(text);
+    if (this.voice) { u.voice = this.voice; u.lang = this.voice.lang; }
+    u.rate = 1.0; u.pitch = 1.0;
+    let finished = false;
+    const end = () => { if (finished) return; finished = true; clearTimeout(this.fallbackTimer); this.speaking = false; ui.speaking(false); this._end = null; done && done(); };
+    u.onstart = () => { this.speaking = true; ui.speaking(true); };
+    u.onboundary = () => Sound.bump(0.5);
+    u.onend = end; u.onerror = end;
+    // Safari sometimes never fires onend; cap by an estimate of speaking time
+    this.fallbackTimer = setTimeout(end, 2500 + text.split(/\s+/).length * 520);
+    this._end = end;
+    speechSynthesis.speak(u);
+  },
+  cancel() {
+    if (this.ctl) { try { this.ctl.abort(); } catch {} this.ctl = null; }
+    clearInterval(this.pulse);
+    if (this.audio) { try { this.audio.pause(); } catch {} }
+    clearTimeout(this.fallbackTimer);
+    if (ENV.tts) { try { speechSynthesis.cancel(); } catch {} }
+    if (this._end) { const e = this._end; this._end = null; e(); }
+  },
+};
+
+/* ---------- API ---------- */
+const API = {
+  base() {
+    const q = new URLSearchParams(location.search).get('api');
+    if (q) store.set('api', q);
+    return String(store.get('api', '') || DEFAULT_API_URL || '').trim().replace(/\/+$/, '');
+  },
+  async call(path, body, { timeout = REQUEST_TIMEOUT_MS, base } = {}) {
+    const root = base ?? this.base();
+    if (!root) { const e = new Error("UNSTUCK's AI server isn't connected yet."); e.code = 'not_configured'; throw e; }
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), timeout);
+    let res;
+    try {
+      res = await fetch(root + path, {
+        method: body ? 'POST' : 'GET', signal: ctl.signal,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined,
+      });
+    } catch (err) {
+      const e = new Error(err.name === 'AbortError' ? 'The server took too long to answer.' : "Can't reach the UNSTUCK server. Check your internet connection and the server address in Settings.");
+      e.code = err.name === 'AbortError' ? 'timeout' : 'network'; throw e;
+    } finally { clearTimeout(tm); }
+    let data = null; try { data = await res.json(); } catch {}
+    if (!res.ok) { const e = new Error((data && data.message) || `Server error (${res.status}).`); e.code = (data && data.error) || 'http_' + res.status; throw e; }
+    if (!data) { const e = new Error('The server sent an unreadable answer.'); e.code = 'bad_response'; throw e; }
+    return data;
+  },
+  health: null,
+  async checkHealth(base) {
+    try { const h = await this.call('/health', null, { timeout: 8000, base }); if (!h || !h.ok) throw new Error('unexpected reply'); return h; }
+    catch (e) { return { ok: false, error: e.message, code: e.code }; }
+  },
+};
+
+/* ---------- session state + controller ---------- */
+const S = {
+  history: [],        // [{role, content}] sent to the AI
+  busy: false,
+  status: 'ready',
+  stage: null,
+  blocker: null,
+  firstShare: '',
+  currentStepCard: null,
+  stepsDone: [],
+  typing: store.get('typing', false),
+};
+const STAGES = ['unload', 'explore', 'pinpoint', 'step'];
+let heroOrb, dockOrb;
+
+const ui = {
+  stream: $('#stream'), wrap: $('#streamWrap'), live: $('#live'),
+  setStatus(s) {
+    S.status = s;
+    $$('#states li').forEach((li) => li.classList.toggle('on', li.dataset.s === s));
+    const orbState = s === 'responding' ? 'responding' : s;
+    heroOrb.set(orbState); dockOrb.set(orbState);
+    const dis = s === 'thinking' || s === 'understanding';
+    dockOrb.btn.disabled = dis; heroOrb.btn.disabled = dis;
+    dockOrb.btn.setAttribute('aria-label', s === 'listening' ? 'Stop listening' : 'Start talking');
+    $('#sendBtn').disabled = dis || !$('#textIn').value.trim();
+    $$('.replies .chip').forEach((c) => (c.disabled = dis || s === 'listening'));
+    if (s === 'ready') this.liveText(S.history.length ? 'Tap the mic to answer, or type.' : 'Tap the mic to talk, or type.', true);
+    if (s === 'thinking') this.liveText('Thinking about what you said…', true);
+    if (s === 'understanding') this.liveText(S.lastHeard ? '“' + S.lastHeard + '”' : 'Turning your voice into words…', !S.lastHeard);
+  },
+  liveText(t, dim) { this.live.textContent = t; this.live.classList.toggle('dim', !!dim); },
+  speaking(on) { $('#stopSpeakBtn').disabled = !on; },
+  scroll() { requestAnimationFrame(() => { this.wrap.scrollTop = this.wrap.scrollHeight; }); },
+  pastify() { $$('.turn.ai', this.stream).forEach((t) => t.classList.add('past')); },
+  addUser(text, via) {
+    const n = el('div', { class: 'turn user' }, [el('span', { class: 'bubble', text }), via ? el('span', { class: 'via', text: via }) : null]);
+    this.stream.append(n); this.scroll();
+  },
+  addThinking() {
+    const n = el('div', { class: 'turn thinking', id: 'thinkingRow', role: 'status' }, [el('span', { class: 'dots' }, [el('span'), el('span'), el('span')]), el('span', { text: 'Thinking' })]);
+    this.stream.append(n); this.scroll(); return n;
+  },
+  removeThinking() { $('#thinkingRow')?.remove(); },
+  addAI(text, replies = []) {
+    this.pastify();
+    const p = el('p');
+    if (reduceMotion.matches) p.textContent = text;
+    else text.split(/(\s+)/).forEach((w, i) => { if (/^\s+$/.test(w)) p.append(w); else { const s = el('span', { class: 'w', text: w }); s.style.setProperty('--i', i / 2); p.append(s); } });
+    const kids = [el('div', { class: 'who' }, [el('i'), 'UNSTUCK']), p];
+    if (replies.length) kids.push(el('div', { class: 'replies' }, replies.map((r) => el('button', { class: 'chip', type: 'button', text: r, onclick: () => Session.send(r, { via: null }) }))));
+    const n = el('div', { class: 'turn ai' }, kids);
+    this.stream.append(n); this.scroll(); return n;
+  },
+  addOpener(title, sub) {
+    this.stream.append(el('div', { class: 'turn opener' }, [el('h2', { text: title }), el('p', { text: sub })]));
+  },
+  addNote(title, msg, actions = []) {
+    const n = el('div', { class: 'turn note', role: 'alert' }, [el('strong', { text: title }), el('span', { text: msg }),
+      actions.length ? el('div', { class: 'row' }, actions.map(([label, fn, primary]) => el('button', { class: 'btn' + (primary ? ' primary' : ''), type: 'button', text: label, onclick: fn }))) : null]);
+    this.stream.append(n); this.scroll(); return n;
+  },
+  addStep(step) {
+    if (S.currentStepCard && !S.currentStepCard.classList.contains('complete')) S.currentStepCard.classList.add('used');
+    const card = el('article', { class: 'turn step', 'aria-label': 'Your next step' });
+    const doBtn = el('button', { class: 'btn primary', type: 'button' }, [icon('i-play'), "Let's do it"]);
+    const stuckBtn = el('button', { class: 'btn', type: 'button', text: "I'm still stuck" });
+    const doneBtn = el('button', { class: 'btn', type: 'button' }, [icon('i-check'), 'Done']);
+    doBtn.onclick = () => Focus.open(step, card);
+    stuckBtn.onclick = () => Session.stillStuck(step, card);
+    doneBtn.onclick = (e) => Session.done(step, card, e.currentTarget);
+    card.append(
+      el('div', { class: 'step-top' }, [el('span', { class: 'step-title' }, [icon('i-flag'), 'Your next step']), step.minutes ? el('span', { class: 'mins', text: `About ${step.minutes} min` }) : null]),
+      el('h3', { class: 'step-action', text: step.action }),
+      step.first_move ? el('p', { class: 'step-first' }, [el('b', { text: 'First 10 seconds' }), el('span', { text: step.first_move })]) : null,
+      step.why ? el('p', { class: 'step-why', text: step.why }) : null,
+      el('div', { class: 'step-btns' }, [doBtn, stuckBtn, doneBtn]),
+      el('div', { class: 'stamp' }, [(() => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = '<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/>'; return s; })(), 'Done. That counts.'])
+    );
+    this.stream.append(card); S.currentStepCard = card; this.scroll();
+    setTimeout(() => doBtn.focus({ preventScroll: true }), 400);
+    return card;
+  },
+  addSummary() {
+    const dl = el('dl', {}, [
+      S.firstShare ? el('div', {}, [el('dt', { text: 'You came in with' }), el('dd', { text: S.firstShare.length > 140 ? S.firstShare.slice(0, 137) + '…' : S.firstShare })]) : null,
+      S.blocker ? el('div', {}, [el('dt', { text: 'What was really in the way' }), el('dd', { text: S.blocker.label })]) : null,
+      el('div', {}, [el('dt', { text: 'What you did' }), S.stepsDone.length ? el('dd', {}, el('ul', {}, S.stepsDone.map((s) => el('li', { text: s })))) : el('dd', { text: 'You named the problem. That\'s a real start.' })]),
+    ]);
+    this.stream.append(el('section', { class: 'turn summary' }, [el('h3', { text: 'You got unstuck.' }), dl,
+      el('button', { class: 'btn primary', type: 'button', text: 'Start a new session', onclick: () => Session.reset(true) })]));
+    this.scroll();
+  },
+  setStage(stage) {
+    if (!stage) return; S.stage = stage;
+    const idx = STAGES.indexOf(stage);
+    $$('#journey li').forEach((li, i) => { li.classList.toggle('done', i < idx); li.classList.toggle('now', i === idx); li.setAttribute('aria-current', i === idx ? 'step' : 'false'); });
+  },
+  setBlocker(b) {
+    if (!b) return;
+    const changed = !S.blocker || S.blocker.label !== b.label; S.blocker = b;
+    const panel = $('#blockerPanel'); panel.classList.remove('empty');
+    $('#blockerLabel').textContent = b.label; $('#blockerInsight').textContent = b.insight || '';
+    $('#confRow').hidden = false; $('#confBar').style.width = Math.round((b.confidence || 0) * 100) + '%';
+    $('#stripLabel').textContent = b.label; $('#insightStrip').hidden = false;
+    if (changed) { const l = $('#blockerLabel'); l.classList.remove('flash'); void l.offsetWidth; l.classList.add('flash'); }
+  },
+  renderDone() {
+    const list = $('#doneList'); list.innerHTML = '';
+    if (!S.stepsDone.length) list.append(el('li', { class: 'empty', text: 'None yet. One is all you need.' }));
+    S.stepsDone.forEach((s) => list.append(el('li', {}, [icon('i-check'), el('span', { text: s })])));
+  },
+};
+
+function burst(fromEl) {
+  if (reduceMotion.matches || !fromEl) return;
+  const r = fromEl.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  for (let i = 0; i < 22; i++) {
+    const p = el('span', { class: 'spark' }); p.style.left = cx + 'px'; p.style.top = cy + 'px';
+    p.style.background = i % 3 ? '#62F0C5' : i % 2 ? '#AFC3FF' : '#E3EAF8';
+    document.body.append(p);
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 90;
+    p.animate([{ transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d}px)) scale(.2)`, opacity: 0 }],
+      { duration: 700 + Math.random() * 400, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => p.remove();
+  }
+}
+
+const Session = {
+  started: false,
+  enter({ typing } = {}) {
+    if (!this.started) {
+      this.started = true;
+      $('#home').hidden = true; $('#session').hidden = false;
+      ui.setStatus('ready');
+    }
+    if (typing !== undefined) setTyping(typing);
+    dockOrb.resize(); dockOrb.kick();
+  },
+  goHome() {
+    Voice.cancel(); Speaker.cancel();
+    $('#session').hidden = true; $('#home').hidden = false; this.started = false;
+    heroOrb.resize(); heroOrb.kick();
+  },
+  reset(toHome) {
+    Voice.cancel(); Speaker.cancel(); Focus.close(true);
+    Object.assign(S, { history: [], busy: false, stage: null, blocker: null, firstShare: '', currentStepCard: null, stepsDone: [], lastHeard: '' });
+    ui.stream.innerHTML = '';
+    $$('#journey li').forEach((li) => li.classList.remove('done', 'now'));
+    $('#blockerPanel').classList.add('empty'); $('#blockerLabel').textContent = 'Still listening';
+    $('#blockerInsight').textContent = 'This fills in as we talk. You can correct it any time.'; $('#confRow').hidden = true; $('#insightStrip').hidden = true;
+    ui.renderDone(); $('#textIn').value = ''; autoGrow();
+    if (toHome) this.goHome(); else { ui.addOpener("What's got you stuck?", 'Say it however it comes out. Messy is fine.'); ui.setStatus('ready'); }
+  },
+
+  /** user turn → AI. `content` goes to the AI; `display` is what the user sees */
+  send(content, { display, via } = {}) {
+    content = String(content || '').trim();
+    if (!content || S.busy) return;
+    Speaker.cancel();
+    if (!S.firstShare && !content.startsWith('(')) S.firstShare = content;
+    $('.turn.opener', ui.stream)?.remove();
+    ui.addUser(display || content, via);
+    S.history.push({ role: 'user', content });
+    if (!S.stage) ui.setStage('unload');
+    return this.ask();
+  },
+  async ask() {
+    if (S.busy) return;
+    S.busy = true; ui.setStatus('thinking'); ui.addThinking();
+    $$('.turn.note', ui.stream).forEach((n) => n.remove());
+    try {
+      const r = await API.call('/chat', { messages: S.history.slice(-30) });
+      ui.removeThinking(); S.busy = false;
+      S.history.push({ role: 'assistant', content: r.step ? `${r.say}\n[Next step given: ${r.step.action} (about ${r.step.minutes} min). First move: ${r.step.first_move}]` : r.say });
+      ui.setStage(r.stage); ui.setBlocker(r.blocker);
+      ui.setStatus('responding');
+      const replies = r.kind === 'celebrate' ? [] : (r.quick_replies || []);
+      const node = ui.addAI(r.say, replies);
+      if (r.kind === 'next_step' && r.step) setTimeout(() => ui.addStep(r.step), reduceMotion.matches ? 0 : 450);
+      if (r.kind === 'celebrate') node.append(el('div', { class: 'replies' }, [
+        el('button', { class: 'chip', type: 'button', text: 'Give me the next step', onclick: () => this.send('(Wants another step)', { display: 'Give me the next step.' }) }),
+        el('button', { class: 'chip', type: 'button', text: "I'll stop here", onclick: () => this.send('(Wants to stop here)', { display: "I'll stop here." }) }),
+      ]));
+      if (r.kind === 'wrap_up') setTimeout(() => ui.addSummary(), 600);
+      const speakText = r.step ? `${r.say} Your next step: ${r.step.action}` : r.say;
+      Speaker.speak(speakText, () => { if (S.status === 'responding') ui.setStatus('ready'); });
+      if (!Speaker.on) setTimeout(() => { if (S.status === 'responding') ui.setStatus('ready'); }, 700);
+    } catch (e) {
+      ui.removeThinking(); S.busy = false; ui.setStatus('ready');
+      const notConnected = e.code === 'not_configured' || e.code === 'network' || e.code === 'origin_not_allowed' || e.code === 'ai_not_configured';
+      ui.addNote(notConnected ? "UNSTUCK's AI isn't reachable" : 'That didn\'t go through', e.message, [
+        ['Try again', () => this.ask(), true],
+        notConnected ? ['Open settings', () => Settings.open()] : null,
+      ].filter(Boolean));
+    }
+  },
+  stillStuck(step, card) {
+    if (S.busy) return;
+    card.classList.add('used');
+    this.send(`(Tapped "I'm still stuck" on: "${step.action}")`, { display: "I'm still stuck on this one." });
+  },
+  done(step, card, fromEl) {
+    if (S.busy) return;
+    card.classList.add('used', 'complete'); burst(fromEl || card);
+    S.stepsDone.push(step.action); ui.renderDone();
+    this.send(`(Tapped "Done" on: "${step.action}")`, { display: 'Done. I did it.' });
+  },
+};
+
+/* voice wiring */
+Voice.handlers = {
+  partial(t) { ui.liveText(t || 'Listening… say what\'s going on.', !t); S.lastHeard = t; },
+  state(s) { ui.setStatus(s); if (s === 'listening') { S.lastHeard = ''; ui.liveText('Listening… say what\'s going on.', true); } },
+  final(text) {
+    S.lastHeard = text; ui.setStatus('understanding');
+    setTimeout(() => { S.lastHeard = ''; Session.send(text, { via: 'said aloud' }); }, reduceMotion.matches ? 0 : 450);
+  },
+  error(msg, code) {
+    ui.setStatus('ready'); S.lastHeard = '';
+    if (code === 'unavailable' && Session.started) { setTyping(true); }
+    if (Session.started) ui.liveText(msg, false); else $('#heroSub').textContent = msg;
+    toast(msg, 6500);
+  },
+};
+function micTap() {
+  Speaker.unlock(); Sound.unlock();
+  if (S.status === 'listening') { Voice.stop(); return; }
+  if (S.status === 'thinking' || S.status === 'understanding') return;
+  Speaker.cancel();
+  Voice.start(); // synchronous inside the tap (iOS)
+}
+
+/* typing */
+function setTyping(on) {
+  S.typing = on; store.set('typing', on);
+  $('#composer').hidden = !on; $('#keysBtn').setAttribute('aria-pressed', String(on));
+  if (on) $('#textIn').focus({ preventScroll: true });
+}
+function autoGrow() { const t = $('#textIn'); t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px'; $('#sendBtn').disabled = !t.value.trim() || S.busy; }
+function sendTyped() { const t = $('#textIn'); const v = t.value.trim(); if (!v || S.busy) return; t.value = ''; autoGrow(); Session.send(v); }
+
+/* ---------- focus mode ("Let's do it") ---------- */
+const Focus = {
+  step: null, card: null, total: 0, endAt: 0, remaining: 0, paused: false, iv: 0, C: 2 * Math.PI * 52,
+  open(step, card) {
+    Speaker.cancel(); Sound.unlock();
+    this.step = step; this.card = card; this.total = Math.max(1, step.minutes || 10) * 60; this.remaining = this.total; this.paused = false;
+    $('#focusAction').textContent = step.action;
+    $('#focusFirst').textContent = step.first_move ? 'Start here: ' + step.first_move : '';
+    $('#focusPause').textContent = 'Pause'; $('#focusTimeNote').textContent = 'just this one thing';
+    const ring = $('#ringProg'); ring.style.strokeDasharray = this.C; ring.style.strokeDashoffset = 0;
+    $('#focus').hidden = false; this.endAt = Date.now() + this.total * 1000; this.render();
+    clearInterval(this.iv); this.iv = setInterval(() => this.tick(), 500);
+    $('#focusDone').focus();
+  },
+  tick() {
+    if (this.paused) return;
+    this.remaining = Math.max(0, Math.round((this.endAt - Date.now()) / 1000)); this.render();
+    if (this.remaining === 0) { clearInterval(this.iv); this.iv = 0; $('#focusTimeNote').textContent = 'time\'s up. How did it go?'; chime(); }
+  },
+  render() {
+    const m = Math.floor(this.remaining / 60), s = this.remaining % 60;
+    $('#focusTime').textContent = `${m}:${String(s).padStart(2, '0')}`;
+    $('#ringProg').style.strokeDashoffset = this.C * (1 - this.remaining / this.total);
+  },
+  pause() {
+    this.paused = !this.paused;
+    if (!this.paused) this.endAt = Date.now() + this.remaining * 1000;
+    $('#focusPause').textContent = this.paused ? 'Resume' : 'Pause'; $('#focusTimeNote').textContent = this.paused ? 'paused' : 'just this one thing';
+  },
+  more() {
+    this.total += 300; this.remaining += 300; this.endAt = Date.now() + this.remaining * 1000;
+    if (!this.iv) this.iv = setInterval(() => this.tick(), 500);
+    $('#focusTimeNote').textContent = 'just this one thing'; this.render();
+  },
+  close(silent) { clearInterval(this.iv); this.iv = 0; $('#focus').hidden = true; if (!silent && this.card) this.card.querySelector('.btn.primary')?.focus(); },
+};
+function chime() {
+  const ctx = Sound.ctx; if (!ctx) return;
   try {
-    rec.start();
-    listening = true;
-    micBtn.classList.add("listening");
-    micBtn.textContent = "⏹️";
-  } catch (_) { stopMic(); }
-});
+    [659.25, 987.77].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = f;
+      const t = ctx.currentTime + i * 0.18; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 1.2);
+    });
+  } catch {}
+}
+
+/* ---------- settings ---------- */
+const Settings = {
+  open() {
+    $('#apiInput').value = store.get('api', '') || DEFAULT_API_URL; $('#testResult').textContent = ''; $('#testResult').className = 'result';
+    $('#micMode').value = store.get('micMode', 'auto'); this.describe();
+    $('#settings').hidden = false; setTimeout(() => $('#apiInput').focus(), 50);
+  },
+  close() { $('#settings').hidden = true; },
+  describe() {
+    const mode = Voice.pickMode();
+    $('#micModeHint').textContent = mode === 'browser' ? 'Using your browser\'s speech recognition.' : mode === 'record' ? 'Recording your voice and turning it into text on your server.' : Voice.unavailableReason();
+    const h = API.health || {};
+    const rows = [
+      ['Secure page (https)', ENV.secure], ['Browser speech recognition', !!ENV.SR && !ENV.iOSOtherBrowser && !ENV.standalone],
+      ['Audio recording', ENV.canRecord], ['Spoken replies', ENV.tts || Speaker.serverVoice()], ['Natural AI voice', Speaker.serverVoice()],
+      ['AI server', h.ok ? (h.ai === 'openai' ? 'connected (OpenAI)' : h.ai === 'claude' ? 'connected (Claude)' : h.ai === 'workers-ai' ? 'connected (Workers AI)' : 'connected, no AI model') : 'not connected'],
+      ['Server speech-to-text', !!h.transcribe],
+    ];
+    const d = $('#diag'); d.innerHTML = '';
+    rows.forEach(([k, v]) => d.append(el('div', { text: `${k}: ${v === true ? 'yes' : v === false ? 'no' : v}` })));
+  },
+  async test() {
+    const val = $('#apiInput').value.trim().replace(/\/+$/, '');
+    const out = $('#testResult');
+    if (!val) { out.textContent = 'Enter your server address first.'; out.className = 'result bad'; return; }
+    if (!/^https:\/\//.test(val)) { out.textContent = 'The address must start with https://'; out.className = 'result bad'; return; }
+    out.textContent = 'Testing…'; out.className = 'result';
+    const h = await API.checkHealth(val);
+    if (h.ok && h.service === 'unstuck') {
+      store.set('api', val); applyHealth(h);
+      out.textContent = h.ai === 'none' ? 'Connected, but no AI model is set up on the server yet.' : 'Connected. UNSTUCK is ready.'; out.className = 'result ' + (h.ai === 'none' ? 'bad' : 'ok');
+    } else { out.textContent = h.ok ? "That server doesn't look like the UNSTUCK backend." : h.error; out.className = 'result bad'; }
+    this.describe();
+  },
+};
+function applyHealth(h) {
+  API.health = h; Voice.serverSTT = !!(h && h.ok && h.transcribe);
+  if (Speaker.serverVoice()) $('#voiceToggle').hidden = false;
+  const b = $('#connBadge'), label = b.querySelector('span');
+  if (h && h.ok && h.ai && h.ai !== 'none') { b.dataset.state = 'ok'; label.textContent = 'AI connected'; }
+  else if (h && h.ok && h.ai === 'none') { b.dataset.state = 'off'; label.textContent = 'AI setup needed'; }
+  else { b.dataset.state = 'off'; label.textContent = API.base() ? 'AI server unreachable' : 'Connect the AI'; }
+}
+
+/* ---------- boot ---------- */
+function boot() {
+  heroOrb = new Orb($('#heroOrb')); dockOrb = new Orb($('#dockOrb'));
+  Speaker.init();
+  $('#voiceToggle').setAttribute('aria-pressed', String(Speaker.on));
+  if (!ENV.tts && !Speaker.serverVoice()) $('#voiceToggle').hidden = true;
+
+  // home
+  $('#heroOrb').addEventListener('click', () => { Session.enter({ typing: false }); if (!S.history.length && !$('.turn.opener')) ui.addOpener("What's got you stuck?", 'Say it however it comes out. Messy is fine.'); micTap(); });
+  $('#typeInstead').addEventListener('click', () => { Session.enter({ typing: true }); if (!S.history.length && !$('.turn.opener')) ui.addOpener("What's got you stuck?", 'Type it however it comes out. Messy is fine.'); });
+  $$('[data-start]').forEach((b) => b.addEventListener('click', () => {
+    Speaker.unlock(); Sound.unlock();
+    const text = b.dataset.start;
+    Session.enter();
+    if (text) { if (S.history.length) Session.reset(false); $('.turn.opener', ui.stream)?.remove(); Session.send(text, { via: 'quick start' }); }
+    else { if (!S.history.length && !$('.turn.opener')) ui.addOpener("What's going on?", 'Tap the mic and talk it through, or type it out. Messy is fine.'); setTyping(true); }
+  }));
+  $('#connBadge').addEventListener('click', () => Settings.open());
+
+  // session
+  $('#dockOrb').addEventListener('click', micTap);
+  $('#keysBtn').addEventListener('click', () => setTyping(!S.typing));
+  $('#stopSpeakBtn').addEventListener('click', () => { Speaker.cancel(); if (S.status === 'responding') ui.setStatus('ready'); });
+  $('#voiceToggle').addEventListener('click', (e) => {
+    Speaker.on = !Speaker.on; store.set('voiceOut', Speaker.on); e.currentTarget.setAttribute('aria-pressed', String(Speaker.on));
+    if (!Speaker.on) Speaker.cancel(); else Speaker.unlock();
+    toast(Speaker.on ? 'Replies will be read aloud.' : 'Replies will stay silent.', 2200);
+  });
+  $('#textIn').addEventListener('input', autoGrow);
+  $('#textIn').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendTyped(); } });
+  $('#sendBtn').addEventListener('click', sendTyped);
+  $('#homeBtn').addEventListener('click', () => Session.goHome());
+  $('#resetBtn').addEventListener('click', () => { if (!S.history.length) { Session.reset(false); return; } $('#confirm').hidden = false; $('#confYes').focus(); });
+  $('#confKeep').addEventListener('click', () => ($('#confirm').hidden = true));
+  $('#confYes').addEventListener('click', () => { $('#confirm').hidden = true; Session.reset(false); });
+
+  // focus
+  $('#focusPause').addEventListener('click', () => Focus.pause());
+  $('#focusMore').addEventListener('click', () => Focus.more());
+  $('#focusClose').addEventListener('click', () => Focus.close());
+  $('#focusDone').addEventListener('click', (e) => { const { step, card } = Focus; Focus.close(true); Session.done(step, card, null); });
+  $('#focusStuck').addEventListener('click', () => { const { step, card } = Focus; Focus.close(true); Session.stillStuck(step, card); });
+
+  // settings
+  $$('[data-open-settings]').forEach((b) => b.addEventListener('click', () => Settings.open()));
+  $('#settingsDone').addEventListener('click', () => Settings.close());
+  $('#testBtn').addEventListener('click', () => Settings.test());
+  $('#apiInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') Settings.test(); });
+  $('#micMode').addEventListener('change', (e) => { store.set('micMode', e.target.value); Settings.describe(); });
+  $$('.scrim').forEach((s) => s.addEventListener('click', (e) => { if (e.target === s) s.hidden = true; }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!$('#settings').hidden) Settings.close(); else if (!$('#confirm').hidden) $('#confirm').hidden = true; else if (!$('#focus').hidden) Focus.close(); else if (S.status === 'listening') Voice.cancel();
+  });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && Voice.active) Voice.cancel(); });
+
+  ui.setStatus('ready'); setTyping(S.typing);
+  if (!ENV.secure) $('#heroSub').textContent = 'Voice needs a secure (https) page. Typing still works.';
+
+  // connection check
+  if (API.base()) API.checkHealth().then(applyHealth); else applyHealth(null);
+}
+window.addEventListener('error', (e) => console.error('UNSTUCK error:', e.message));
+boot();
 </script>
 </body>
 </html>

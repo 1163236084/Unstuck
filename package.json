@@ -1,17 +1,7 @@
 {
-  "name": "unstuck",
-  "version": "1.0.0",
+  "name": "unstuck-advisor",
   "private": true,
   "type": "module",
-  "description": "UNSTUCK — find one small next step.",
-  "scripts": {
-    "start": "node server.js"
-  },
-  "engines": {
-    "node": ">=18"
-  },
-  "dependencies": {
-    "openai": "^7.65.0",
-    "zod": "^4.6.7"
-  }
+  "engines": { "node": ">=22 <25" },
+  "scripts": { "start": "node server.mjs" }
 }
